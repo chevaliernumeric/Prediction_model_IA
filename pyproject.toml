@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "football-prediction"
+version = "0.1.0"
+description = "Personal football match prediction and paper-betting tool (E0, F1)."
+requires-python = ">=3.12"
+dependencies = [
+    "pandas>=2.2",
+    "numpy>=1.26",
+    "scipy>=1.13",
+    "statsmodels>=0.14",
+    "scikit-learn>=1.5",
+    "SQLAlchemy>=2.0",
+    "alembic>=1.13",  # schema migrations
+    "psycopg[binary]>=3.2",  # PostgreSQL driver
+    "APScheduler>=3.10,<4",
+    "python-telegram-bot>=21",
+    "streamlit>=1.38",
+    "requests>=2.32",
+    "matplotlib>=3.9",  # charts in HTML reports
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+    "tzdata>=2024.1",  # IANA timezones on Windows (zoneinfo)
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+markers = [
+    "postgres: needs the PostgreSQL test database (TEST_DATABASE_URL)",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "DTZ", "PD", "NPY"]
+# DTZ: forbid naive datetimes (timezone correctness matters for as_of rules).
+
+[tool.ruff.lint.per-file-ignores]
+# Generated migrations contain long SQL constraint strings.
+"migrations/versions/*.py" = ["E501"]

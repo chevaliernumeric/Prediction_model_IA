@@ -1,0 +1,51 @@
+# Production overrides (small VPS). Use with the base file:
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+# Differences from development: the database is not published on any port,
+# the code is baked into the image (no live mount), no dev dependencies, and
+# a `scheduler` service runs the planned jobs (python -m jobs.scheduler).
+
+x-app: &app
+  image: football-prediction:prod
+  build:
+    context: .
+    args:
+      INSTALL_DEV: "0"
+  depends_on:
+    db:
+      condition: service_healthy
+  env_file:
+    - path: .env
+      required: true
+  environment:
+    DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-prediction}
+    TZ: UTC
+  volumes:
+    - ./data:/app/data            # football-data files, Odds API cache, calibrator
+    - ./logs:/app/logs            # app.log, alerts.log (rotated daily, 30 days)
+    - ./reports:/app/reports      # backtest reports and calibration bins
+    - ./config:/app/config:ro     # settings and team aliases, editable without rebuild
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  db:
+    ports: !reset []
+
+  app:
+    <<: *app
+    # !override drops the development mount of the source code (.:/app).
+    volumes: !override
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./reports:/app/reports
+      - ./config:/app/config:ro
+    command: ["python", "-m", "jobs.scheduler", "--help"]
+    profiles: ["tools"]  # one-shot commands only: docker compose ... run --rm app ...
+
+  scheduler:
+    <<: *app
+    restart: unless-stopped
+    command: ["python", "-m", "jobs.scheduler"]

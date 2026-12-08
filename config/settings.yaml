@@ -1,0 +1,318 @@
+# Project settings (no secrets here: secrets go in .env).
+
+timezone: Africa/Dakar
+
+leagues:
+  E0:
+    name: Premier League
+    country: England
+    odds_api_sport_key: soccer_epl
+  F1:
+    name: Ligue 1
+    country: France
+    odds_api_sport_key: soccer_france_ligue_one
+  D1:
+    name: Bundesliga
+    country: Germany
+    odds_api_sport_key: soccer_germany_bundesliga
+  I1:
+    name: Serie A
+    country: Italy
+    odds_api_sport_key: soccer_italy_serie_a
+  SP1:
+    name: La Liga
+    country: Spain
+    odds_api_sport_key: soccer_spain_la_liga
+  # Added 07/12/2026. live_mode: full (default) = model + pinnacle_gap + minimum
+  # prices; gap = pinnacle_gap paper bets + minimum prices; minimums = 7 h
+  # minimum prices only (no paper bets, no pre-match/closing/settlement credits).
+  # P1 stays at minimums until its pinnacle_gap backtest meets the criteria.
+  P1:
+    name: Primeira Liga
+    country: Portugal
+    odds_api_sport_key: soccer_portugal_primeira_liga
+    live_mode: minimums
+  # Not on football-data.co.uk: no history, no backtest. Minimum prices only,
+  # flagged as unverified in the message. Canonical team names = The Odds API.
+  SA:
+    name: Saudi Pro League
+    country: Saudi Arabia
+    odds_api_sport_key: soccer_saudi_arabia_pro_league
+    football_data: false
+    live_mode: minimums
+  # Lower divisions (added 04/12/2026): history and backtests only until the
+  # skill test (CLV of model picks vs random picks) says otherwise. live: false
+  # = no fixtures, odds or settlement from The Odds API (no credits).
+  E1:
+    name: Championship
+    country: England
+    odds_api_sport_key: soccer_efl_champ
+    live: false
+  E2:
+    name: League One
+    country: England
+    odds_api_sport_key: soccer_england_league1
+    live: false
+  E3:
+    name: League Two
+    country: England
+    odds_api_sport_key: soccer_england_league2
+    live: false
+  D2:
+    name: 2. Bundesliga
+    country: Germany
+    odds_api_sport_key: soccer_germany_bundesliga2
+    live: false
+  # Serie B live in research mode since 07/12/2026 (volume for the pinnacle_gap
+  # rules): strategy gap_research, own bankroll, 1X2 only, first + late
+  # snapshots, no minimum prices, never an alert before /activer.
+  I2:
+    name: Serie B
+    country: Italy
+    odds_api_sport_key: soccer_italy_serie_b
+    live_mode: research
+  SP2:
+    name: Segunda División
+    country: Spain
+    odds_api_sport_key: soccer_spain_segunda_division
+    live: false
+  F2:
+    name: Ligue 2
+    country: France
+    odds_api_sport_key: soccer_france_ligue_two
+    live: false
+
+history:
+  # Number of complete seasons to load, plus the current one. A season starts
+  # on 1 July (Africa/Dakar date). Default for --seasons.
+  # 7 = 2019/20 to 2025/26: 2019/20 is the first season with kick-off times
+  # (older files have no Time column) and serves as Elo burn-in.
+  complete_seasons: 7
+
+database:
+  # Overridden by DATABASE_URL in .env when set.
+  url: sqlite:///data/prediction.db
+
+features:
+  # A result is treated as known this many hours after kick-off (as_of rule):
+  # a 15:00 result cannot feed a 17:30 match the same day.
+  result_delay_hours: 3
+  elo:
+    initial_rating: 1500
+    k: 20
+    home_advantage: 60          # Elo points added to the home team
+    season_regression: 0.333    # share of the gap to the mean removed between seasons
+  form:
+    points_weights: [5, 4, 3, 2, 1]   # last 5 matches, most recent first
+    goals_windows: [5, 10]
+
+models:
+  # Predictions use data available this many hours before kick-off (as_of).
+  prediction_lead_hours: 24
+  elo_logit:
+    version: elo_logit-0.1
+    # 2019/20 and 2020/21 are Elo burn-in only: 2019/20 is the first season with
+    # kick-off times, 2020/21 was played behind closed doors.
+    train_from_season: 2021
+  dixon_coles:
+    version: dixon_coles-0.2
+    # 0.2 (04/12/2026): fitted on goals + shots on target (target goals_sot),
+    # one setting for the 5 leagues, chosen by src.backtest.tune_dixon_coles on
+    # 2021/22-2023/24 (pooled log loss 1X2 + OU2.5), checked on 2024/25:
+    # total 1.6566 vs 1.6649 for 0.1 (goals, xi 0.004); better in 4 leagues of 5
+    # on 2024/25 (F1 +0.002), better in all 5 on the tuning seasons. Choosing one
+    # pooled setting instead of per-league values was decided after seeing
+    # 2024/25 (per-league xi followed noise); 2025/26 stays untouched.
+    target: goals_sot           # goals | xg | goals_sot
+    sot_weight: 0.5             # goals_sot: share of shots on target in the target
+    # Time decay per day: weight = exp(-xi * age_in_days); 0.003 = half-life 231 days.
+    xi: 0.003
+    xi_grid: [0.0, 0.0005, 0.001, 0.0015, 0.002, 0.003, 0.004, 0.005, 0.006, 0.008, 0.01]
+    max_goals: 10               # score matrix 0-0 to 10-10
+    newcomer_prior_sd: 0.3      # prior sd of promoted teams' att/def
+    rho_bounds: [-0.2, 0.2]
+    # Optional per-league overrides: leagues: {E0: {xi: ..., sot_weight: ...}} (none now).
+    # Tuning (src.backtest.tune_dixon_coles): choice on tuning_seasons,
+    # out-of-sample check on tuning_check_season (never the final-test season).
+    tuning_seasons: [2021-2022, 2022-2023, 2023-2024]
+    tuning_check_season: 2024-2025
+    tuning_grid:
+      xi: [0.001, 0.0015, 0.002, 0.003, 0.004, 0.006]
+      sot_weight: [0.25, 0.5, 0.75, 1.0]
+
+backtest:
+  # Pre-closing odds on football-data.co.uk are collected on Friday afternoon
+  # (weekend games) and Tuesday afternoon (midweek games); exact time unknown.
+  # Predictions use data known at the last snapshot before the match, taken
+  # at snapshot_hour_utc (before the afternoon, to stay conservative).
+  snapshot_weekdays: [1, 4]        # Monday = 0: Tuesday and Friday
+  snapshot_hour_utc: 12
+  refit: snapshot                  # snapshot (each Tuesday/Friday) | weekly (Friday only)
+  min_hours_before_kickoff: 1      # a snapshot must precede kick-off by at least this
+  # Best available price: named bookmakers only. Excluded: market maximum and
+  # average (not a bookmaker you can bet with) and exchanges (commission).
+  best_odds_exclude: [Max, Avg, BFE]
+  closing_reference: [PS, Avg]     # CLV reference: Pinnacle closing, else average
+  calibration:
+    enabled: true
+    method: logistic               # logistic (smooth) | isotonic (lost log loss on 1X2)
+    min_predictions: 500           # fewer earlier predictions: season left uncalibrated
+  go_live_criteria:
+    max_logloss_gap_vs_preclosing: 0.005
+    max_calibration_error: 0.02    # ECE, 1X2, 10 bins
+    min_positive_roi_seasons: 2    # validation seasons with ROI > 0 (flat stakes)
+    min_mean_clv: 0.0
+    min_paper_bets: 200            # settled paper bets before judging real money (dashboard)
+
+betting:
+  # Paper betting only: the code never places real bets.
+  # Flat stakes are a fraction of the initial bankroll; Kelly stakes and the
+  # daily/weekly caps are fractions of the current paper bankroll.
+  initial_bankroll: 100.0          # paper units (display only)
+  staking_method: flat             # flat | kelly
+  edge_threshold: 0.04             # bet only if probability x odds - 1 > threshold
+  flat_stake_fraction: 0.01
+  kelly_fraction: 0.25             # fractional Kelly multiplier
+  kelly_cap: 0.02                  # max stake fraction with Kelly
+  max_daily_loss: 0.05
+  max_weekly_loss: 0.10
+  stop_loss_drawdown: 0.20         # stop all betting at -20 %
+  stop_loss_reference: initial     # initial | peak bankroll
+  min_odds: 1.50                   # inclusive
+  max_odds: 2.50                   # inclusive
+  review_edge: 0.25                # edge above this: "à vérifier" (missing news?), never staked
+  paper_start: 2026-12-04          # paper bankroll starts here; set a new date to restart after a stop
+  calibration_bins:                # probability bins (10 %) where bets are allowed, read from
+    min_count: 100                 # the latest backtest report: enough predictions and
+    max_gap: 0.05                  # |observed - predicted| <= min(max_gap, z x standard error)
+    z: 2.0
+
+sources:
+  football_data:
+    # Historical results and odds, one CSV per season and league.
+    # {season} is the football-data code, e.g. "1920" for 2019/20.
+    # www.football-data.co.uk redirects to football-data.co.uk.
+    season_url: https://football-data.co.uk/mmz4281/{season}/{league}.csv
+    # Upcoming fixtures with pre-match odds (all leagues in one file).
+    fixtures_url: https://football-data.co.uk/fixtures.csv
+    # Kick-off times are UK local time, also for Ligue 1 (checked on the data:
+    # Ligue 1 slots appear one hour before Paris time, e.g. 19:45 for 20:45).
+    source_timezone: Europe/London
+    request_delay_seconds: 3
+    request_timeout_seconds: 30
+    # Raw copies of downloaded files. Complete seasons are downloaded once;
+    # the current season is downloaded again when the copy is older than this.
+    raw_dir: data/raw/football_data
+    current_season_refresh_hours: 6
+
+  odds_api:
+    # Docs read 04/12/2026: cost of /odds = markets x regions; up to 10
+    # bookmakers count as 1 region; /events and /sports are free; /scores
+    # with daysFrom costs 2; an empty response costs nothing.
+    base_url: https://api.the-odds-api.com/v4
+    # pinnacle = reference of the pinnacle_gap strategy, onexbet = the user's
+    # bookmaker (both required); the others are kept for research. betvictor
+    # was dropped (1X2 margins of 15-16 %, flagged as incoherent every day).
+    # betfair_ex_eu (Betfair Exchange) replaced sport888 on 07/12/2026: second
+    # fair reference, information only (see exchanges). At most 10 = 1 region.
+    bookmakers: [pinnacle, onexbet, williamhill, paddypower, betfair_sb_uk,
+                 winamax_fr, betclic_fr, unibet_fr, marathonbet, betfair_ex_eu]
+    # Exchanges: never a "best price" nor in the market average (commission),
+    # no 1X2 margin check (their margin is close to 0).
+    exchanges: [betfair_ex_eu]
+    markets: [h2h, totals]         # h2h includes the draw for soccer
+    totals_point: 2.5              # other totals lines are ignored
+    odds_format: decimal
+    request_delay_seconds: 2
+    request_timeout_seconds: 30
+    retries: 3                     # attempts before the source is declared down
+    retry_backoff_seconds: 10
+    cache_dir: data/cache/odds_api # every response kept; identical request reused
+    cache_minutes: 10
+    monthly_credits: 500           # free plan
+    quota_reset_day: 1             # check on the account page and adjust
+    min_remaining_requests: 20     # optional calls never go below this
+    alert_remaining_below: 50
+    pre_match_min_daily_budget: 12 # 1 h snapshots only if remaining / days left >= 12
+    scores_min_daily_budget: 8     # results calls only if >= 8 (else football-data at 6 h)
+    followup_min_daily_budget: 12  # gap follow-up snapshots only if >= 12
+
+live:
+  model: dixon_coles
+  fixtures_window_hours: 48
+  # Snapshots where odds move most, just before kick-off (07/12/2026):
+  snapshots:
+    first_minutes: 90              # per league and day, before its first kick-off: paper bets
+    late_minutes: 12               # per slot: last snapshot (<= 15 min: live closing price)
+    # The Odds API markets per snapshot (1 credit each). Validated 07/12/2026:
+    # +/-2,5 only in the first snapshot; research leagues: 1X2 only.
+    first_markets: [h2h, totals]
+    later_markets: [h2h]           # pre_match (H - 45 min) and late (H - 12 min)
+    research_markets: [h2h]        # first and late snapshots of the research leagues
+  pre_match_minutes: 45            # per slot: extra snapshot, only if the budget allows
+  scores_from_odds_api: false      # results from football-data only (6 h): no /scores credit
+  closing_minutes: 5               # closing snapshot (odds turn in-play at kick-off)
+  settle_after_minutes: 135        # after the last kick-off of the day
+  max_price_age_minutes: 60        # older prices are not used for recommendations
+  missing_result_alert_hours: 120  # football-data publishes results 1-4 days later
+  calibration_from: 2021-08-01     # walk-forward start for the live calibrator
+  model_dir: data/models
+  gap:                             # "cote en retard sur Pinnacle" (src/betting/gap.py)
+    enabled: true
+    version: pinnacle_gap-0.1      # stored as model_version of its predictions
+    sharp: pinnacle                # fair price = Pinnacle, margin removed
+    bookmakers: [onexbet]          # where the user can bet (1xBet)
+    min_value: 0.02                # rules of the backtest (fixed on 05/12/2026)
+    min_odds: 1.30
+    max_odds: 4.00
+    min_paper_bets: 100            # go-live: settled paper bets ...
+    min_mean_clv: 0.0              # ... with a mean CLV above this
+    daily_minimums: true           # 7 h: minimum price per selection (Linebet, by hand)
+    minimums_window_hours: 24      # matches kicking off within this window
+    followups:                     # does the gap persist? (src/betting/followups.py)
+      delays_minutes: [5, 15]      # snapshot again after a gap paper bet, before kick-off
+      max_daily_credits: 6         # + budget priority followup (followup_min_daily_budget)
+  closing:                         # closing prices of paper bets (src/betting/closing.py)
+    reference: Avg                 # football-data closing average, margin removed: the CLV of
+                                   # the alert gate, both strategies, all markets (= backtest)
+    exchange: BFE                  # Betfair Exchange closing (information)
+    live_max_age_minutes: 15       # a live snapshot is a closing price only if <= 15 min before
+                                   # kick-off (line-ups are often out later than H - 60 min)
+    same_bookmaker:                # The Odds API key -> football-data code (information)
+      pinnacle: PS
+      onexbet: 1XB
+      williamhill: WH
+      paddypower: PP
+      betfair_sb_uk: BF
+      ladbrokes_uk: LB
+      betvictor: BV
+  jobs:                            # Africa/Dakar time
+    results: "06:00"
+    morning: "07:00"
+    retrain_day: mon
+    retrain: "03:00"
+    backup: "05:30"                # daily pg_dump (jobs/backup.py), before the 6 h results
+    backup_dir: backups            # outside Git; relative to the project root
+    backup_keep: 7                 # automatic backups kept (manual ones never deleted)
+    decision_day: mon              # weekly market decision (src/betting/alert_gate.py),
+    decision: "06:30"              # after the 6 h results
+    misfire_grace_seconds: 900
+    watchdog_minutes: 30           # check that every planned task ran (jobs/watchdog.py)
+    watchdog_grace_minutes: 20     # a task is missed if it has not started this long after
+    watchdog_lookback_hours: 48    # planned runs older than this are not checked
+
+alerts:
+  logs_dir: logs
+  keep_days: 30
+  min_margin_1x2: 0.0              # bookmaker margin outside this range = incoherent
+  max_margin_1x2: 0.15
+  telegram_timeout_seconds: 10
+  market_gate:                     # bet alerts per strategy x market (src/betting/alert_gate.py)
+    # Weekly decision (validated 07/12/2026) on the settled paper bets with a
+    # reference CLV since betting.paper_start (no reset per season): below
+    # min_bets "observation"; else block bootstrap CI of the mean CLV: lower
+    # bound > 0 "active", upper bound < 0 "abandoned" (final). Alerts of an
+    # active market start only after /activer <code>.
+    min_bets: 50
+    confidence: 0.999              # wide: pays for the weekly repeated looks
+    bootstrap_samples: 20000       # 10 resamples in each 0.05 % tail

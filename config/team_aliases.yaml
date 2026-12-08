@@ -1,0 +1,1631 @@
+# Canonical teams and the names each source uses for them.
+#
+# Canonical name = football-data.co.uk spelling for now. Names from other
+# sources (e.g. odds_api) are added as aliases of the same team.
+# A name missing from this file is reported by the collectors, never guessed:
+# add it here by hand after checking which club it is.
+#
+# Seeded on 2026-12-04 from the HomeTeam/AwayTeam values of the E0 and F1
+# files, seasons 2020/21 to 2026/27. Added by hand after review:
+# Amiens (Amiens SC, Ligue 1 2019/20, reported unknown by the collector).
+#
+# odds_api aliases: added by hand on 2026-12-04 from the names returned by
+# The Odds API /events (38 teams listed that day), each checked against the
+# canonical club. Teams not listed that day have no odds_api alias yet.
+#
+# D1, I1, SP1 teams: added on 2026-12-04 from the HomeTeam/AwayTeam values of
+# the football-data files 2019/20 to 2026/27 (90 teams, no duplicate names).
+# Their odds_api aliases: added by hand the same day from /events (58 teams).
+#
+# Serie B (I2) odds_api aliases: added by hand on 2026-12-07 from /events
+# (20 teams, one-to-one with the 20 teams of the 2026/27 football-data file;
+# different spellings: Cesena FC, Hellas Verona, Südtirol, US Catanzaro 1929).
+
+teams:
+  # --- Premier League (E0)
+  - name: Arsenal
+    country: England
+    aliases:
+      football_data: [Arsenal]
+      odds_api: [Arsenal]
+  - name: Aston Villa
+    country: England
+    aliases:
+      football_data: [Aston Villa]
+      odds_api: [Aston Villa]
+  - name: Bournemouth
+    country: England
+    aliases:
+      football_data: [Bournemouth]
+      odds_api: [Bournemouth]
+  - name: Brentford
+    country: England
+    aliases:
+      football_data: [Brentford]
+      odds_api: [Brentford]
+  - name: Brighton
+    country: England
+    aliases:
+      football_data: [Brighton]
+      odds_api: [Brighton and Hove Albion]
+  - name: Burnley
+    country: England
+    aliases:
+      football_data: [Burnley]
+  - name: Chelsea
+    country: England
+    aliases:
+      football_data: [Chelsea]
+      odds_api: [Chelsea]
+  - name: Coventry
+    country: England
+    aliases:
+      football_data: [Coventry]
+      odds_api: [Coventry City]
+  - name: Crystal Palace
+    country: England
+    aliases:
+      football_data: [Crystal Palace]
+      odds_api: [Crystal Palace]
+  - name: Everton
+    country: England
+    aliases:
+      football_data: [Everton]
+      odds_api: [Everton]
+  - name: Fulham
+    country: England
+    aliases:
+      football_data: [Fulham]
+      odds_api: [Fulham]
+  - name: Hull
+    country: England
+    aliases:
+      football_data: [Hull]
+      odds_api: [Hull City]
+  - name: Ipswich
+    country: England
+    aliases:
+      football_data: [Ipswich]
+      odds_api: [Ipswich Town]
+  - name: Leeds
+    country: England
+    aliases:
+      football_data: [Leeds]
+      odds_api: [Leeds United]
+  - name: Leicester
+    country: England
+    aliases:
+      football_data: [Leicester]
+  - name: Liverpool
+    country: England
+    aliases:
+      football_data: [Liverpool]
+      odds_api: [Liverpool]
+  - name: Luton
+    country: England
+    aliases:
+      football_data: [Luton]
+  - name: Man City
+    country: England
+    aliases:
+      football_data: [Man City]
+      odds_api: [Manchester City]
+  - name: Man United
+    country: England
+    aliases:
+      football_data: [Man United]
+      odds_api: [Manchester United]
+  - name: Newcastle
+    country: England
+    aliases:
+      football_data: [Newcastle]
+      odds_api: [Newcastle United]
+  - name: Norwich
+    country: England
+    aliases:
+      football_data: [Norwich]
+  - name: "Nott'm Forest"
+    country: England
+    aliases:
+      football_data: ["Nott'm Forest"]
+      odds_api: [Nottingham Forest]
+  - name: Sheffield United
+    country: England
+    aliases:
+      football_data: [Sheffield United]
+  - name: Southampton
+    country: England
+    aliases:
+      football_data: [Southampton]
+  - name: Sunderland
+    country: England
+    aliases:
+      football_data: [Sunderland]
+      odds_api: [Sunderland]
+  - name: Tottenham
+    country: England
+    aliases:
+      football_data: [Tottenham]
+      odds_api: [Tottenham Hotspur]
+  - name: Watford
+    country: England
+    aliases:
+      football_data: [Watford]
+  - name: West Brom
+    country: England
+    aliases:
+      football_data: [West Brom]
+  - name: West Ham
+    country: England
+    aliases:
+      football_data: [West Ham]
+  - name: Wolves
+    country: England
+    aliases:
+      football_data: [Wolves]
+  # --- Ligue 1 (F1)
+  - name: Ajaccio
+    country: France
+    aliases:
+      football_data: [Ajaccio]
+  - name: Amiens
+    country: France
+    aliases:
+      football_data: [Amiens]
+  - name: Angers
+    country: France
+    aliases:
+      football_data: [Angers]
+      odds_api: [Angers]
+  - name: Auxerre
+    country: France
+    aliases:
+      football_data: [Auxerre]
+      odds_api: [Auxerre]
+  - name: Bordeaux
+    country: France
+    aliases:
+      football_data: [Bordeaux]
+  - name: Brest
+    country: France
+    aliases:
+      football_data: [Brest]
+      odds_api: [Brest]
+  - name: Clermont
+    country: France
+    aliases:
+      football_data: [Clermont]
+  - name: Dijon
+    country: France
+    aliases:
+      football_data: [Dijon]
+  - name: Le Havre
+    country: France
+    aliases:
+      football_data: [Le Havre]
+      odds_api: [Le Havre]
+  - name: Le Mans
+    country: France
+    aliases:
+      football_data: [Le Mans]
+      odds_api: [Le Mans FC]
+  - name: Lens
+    country: France
+    aliases:
+      football_data: [Lens]
+      odds_api: [RC Lens]
+  - name: Lille
+    country: France
+    aliases:
+      football_data: [Lille]
+      odds_api: [Lille]
+  - name: Lorient
+    country: France
+    aliases:
+      football_data: [Lorient]
+      odds_api: [Lorient]
+  - name: Lyon
+    country: France
+    aliases:
+      football_data: [Lyon]
+      odds_api: [Lyon]
+  - name: Marseille
+    country: France
+    aliases:
+      football_data: [Marseille]
+      odds_api: [Marseille]
+  - name: Metz
+    country: France
+    aliases:
+      football_data: [Metz]
+  - name: Monaco
+    country: Monaco
+    aliases:
+      football_data: [Monaco]
+      odds_api: [AS Monaco]
+  - name: Montpellier
+    country: France
+    aliases:
+      football_data: [Montpellier]
+  - name: Nantes
+    country: France
+    aliases:
+      football_data: [Nantes]
+  - name: Nice
+    country: France
+    aliases:
+      football_data: [Nice]
+      odds_api: [Nice]
+  - name: Nimes
+    country: France
+    aliases:
+      football_data: [Nimes]
+  - name: Paris FC
+    country: France
+    aliases:
+      football_data: [Paris FC]
+      odds_api: [Paris FC]
+  - name: Paris SG
+    country: France
+    aliases:
+      football_data: [Paris SG]
+      odds_api: [Paris Saint Germain]
+  - name: Reims
+    country: France
+    aliases:
+      football_data: [Reims]
+  - name: Rennes
+    country: France
+    aliases:
+      football_data: [Rennes]
+      odds_api: [Rennes]
+  - name: St Etienne
+    country: France
+    aliases:
+      football_data: [St Etienne]
+  - name: Strasbourg
+    country: France
+    aliases:
+      football_data: [Strasbourg]
+      odds_api: [Strasbourg]
+  - name: Toulouse
+    country: France
+    aliases:
+      football_data: [Toulouse]
+      odds_api: [Toulouse]
+  - name: Troyes
+    country: France
+    aliases:
+      football_data: [Troyes]
+      odds_api: [Troyes]
+
+  # --- Bundesliga (D1)
+  - name: Augsburg
+    country: Germany
+    aliases:
+      football_data: [Augsburg]
+      odds_api: [Augsburg]
+  - name: Bayern Munich
+    country: Germany
+    aliases:
+      football_data: [Bayern Munich]
+      odds_api: [Bayern Munich]
+  - name: Bielefeld
+    country: Germany
+    aliases:
+      football_data: [Bielefeld]
+  - name: Bochum
+    country: Germany
+    aliases:
+      football_data: [Bochum]
+  - name: Darmstadt
+    country: Germany
+    aliases:
+      football_data: [Darmstadt]
+  - name: Dortmund
+    country: Germany
+    aliases:
+      football_data: [Dortmund]
+      odds_api: [Borussia Dortmund]
+  - name: Ein Frankfurt
+    country: Germany
+    aliases:
+      football_data: [Ein Frankfurt]
+      odds_api: [Eintracht Frankfurt]
+  - name: Elversberg
+    country: Germany
+    aliases:
+      football_data: [Elversberg]
+      odds_api: [Elversberg]
+  - name: FC Koln
+    country: Germany
+    aliases:
+      football_data: [FC Koln]
+      odds_api: [1. FC Köln]
+  - name: Fortuna Dusseldorf
+    country: Germany
+    aliases:
+      football_data: [Fortuna Dusseldorf]
+  - name: Freiburg
+    country: Germany
+    aliases:
+      football_data: [Freiburg]
+      odds_api: [SC Freiburg]
+  - name: Greuther Furth
+    country: Germany
+    aliases:
+      football_data: [Greuther Furth]
+  - name: Hamburg
+    country: Germany
+    aliases:
+      football_data: [Hamburg]
+      odds_api: [Hamburger SV]
+  - name: Heidenheim
+    country: Germany
+    aliases:
+      football_data: [Heidenheim]
+  - name: Hertha
+    country: Germany
+    aliases:
+      football_data: [Hertha]
+  - name: Hoffenheim
+    country: Germany
+    aliases:
+      football_data: [Hoffenheim]
+      odds_api: [TSG Hoffenheim]
+  - name: Holstein Kiel
+    country: Germany
+    aliases:
+      football_data: [Holstein Kiel]
+  - name: Leverkusen
+    country: Germany
+    aliases:
+      football_data: [Leverkusen]
+      odds_api: [Bayer Leverkusen]
+  - name: "M'gladbach"
+    country: Germany
+    aliases:
+      football_data: ["M'gladbach"]
+      odds_api: [Borussia Monchengladbach]
+  - name: Mainz
+    country: Germany
+    aliases:
+      football_data: [Mainz]
+      odds_api: [FSV Mainz 05]
+  - name: Paderborn
+    country: Germany
+    aliases:
+      football_data: [Paderborn]
+      odds_api: [SC Paderborn]
+  - name: RB Leipzig
+    country: Germany
+    aliases:
+      football_data: [RB Leipzig]
+      odds_api: [RB Leipzig]
+  - name: Schalke 04
+    country: Germany
+    aliases:
+      football_data: [Schalke 04]
+      odds_api: [FC Schalke 04]
+  - name: St Pauli
+    country: Germany
+    aliases:
+      football_data: [St Pauli]
+  - name: Stuttgart
+    country: Germany
+    aliases:
+      football_data: [Stuttgart]
+      odds_api: [VfB Stuttgart]
+  - name: Union Berlin
+    country: Germany
+    aliases:
+      football_data: [Union Berlin]
+      odds_api: [Union Berlin]
+  - name: Werder Bremen
+    country: Germany
+    aliases:
+      football_data: [Werder Bremen]
+      odds_api: [Werder Bremen]
+  - name: Wolfsburg
+    country: Germany
+    aliases:
+      football_data: [Wolfsburg]
+  # --- Serie A (I1)
+  - name: Atalanta
+    country: Italy
+    aliases:
+      football_data: [Atalanta]
+      odds_api: [Atalanta BC]
+  - name: Benevento
+    country: Italy
+    aliases:
+      football_data: [Benevento]
+      odds_api: [Benevento]
+  - name: Bologna
+    country: Italy
+    aliases:
+      football_data: [Bologna]
+      odds_api: [Bologna]
+  - name: Brescia
+    country: Italy
+    aliases:
+      football_data: [Brescia]
+  - name: Cagliari
+    country: Italy
+    aliases:
+      football_data: [Cagliari]
+      odds_api: [Cagliari]
+  - name: Como
+    country: Italy
+    aliases:
+      football_data: [Como]
+      odds_api: [Como]
+  - name: Cremonese
+    country: Italy
+    aliases:
+      football_data: [Cremonese]
+      odds_api: [Cremonese]
+  - name: Crotone
+    country: Italy
+    aliases:
+      football_data: [Crotone]
+  - name: Empoli
+    country: Italy
+    aliases:
+      football_data: [Empoli]
+      odds_api: [Empoli]
+  - name: Fiorentina
+    country: Italy
+    aliases:
+      football_data: [Fiorentina]
+      odds_api: [Fiorentina]
+  - name: Frosinone
+    country: Italy
+    aliases:
+      football_data: [Frosinone]
+      odds_api: [Frosinone]
+  - name: Genoa
+    country: Italy
+    aliases:
+      football_data: [Genoa]
+      odds_api: [Genoa]
+  - name: Inter
+    country: Italy
+    aliases:
+      football_data: [Inter]
+      odds_api: [Inter Milan]
+  - name: Juventus
+    country: Italy
+    aliases:
+      football_data: [Juventus]
+      odds_api: [Juventus]
+  - name: Lazio
+    country: Italy
+    aliases:
+      football_data: [Lazio]
+      odds_api: [Lazio]
+  - name: Lecce
+    country: Italy
+    aliases:
+      football_data: [Lecce]
+      odds_api: [Lecce]
+  - name: Milan
+    country: Italy
+    aliases:
+      football_data: [Milan]
+      odds_api: [AC Milan]
+  - name: Monza
+    country: Italy
+    aliases:
+      football_data: [Monza]
+      odds_api: [Monza]
+  - name: Napoli
+    country: Italy
+    aliases:
+      football_data: [Napoli]
+      odds_api: [Napoli]
+  - name: Parma
+    country: Italy
+    aliases:
+      football_data: [Parma]
+      odds_api: [Parma]
+  - name: Pisa
+    country: Italy
+    aliases:
+      football_data: [Pisa]
+      odds_api: [Pisa]
+  - name: Roma
+    country: Italy
+    aliases:
+      football_data: [Roma]
+      odds_api: [AS Roma]
+  - name: Salernitana
+    country: Italy
+    aliases:
+      football_data: [Salernitana]
+  - name: Sampdoria
+    country: Italy
+    aliases:
+      football_data: [Sampdoria]
+      odds_api: [Sampdoria]
+  - name: Sassuolo
+    country: Italy
+    aliases:
+      football_data: [Sassuolo]
+      odds_api: [Sassuolo]
+  - name: Spal
+    country: Italy
+    aliases:
+      football_data: [Spal]
+  - name: Spezia
+    country: Italy
+    aliases:
+      football_data: [Spezia]
+  - name: Torino
+    country: Italy
+    aliases:
+      football_data: [Torino]
+      odds_api: [Torino]
+  - name: Udinese
+    country: Italy
+    aliases:
+      football_data: [Udinese]
+      odds_api: [Udinese]
+  - name: Venezia
+    country: Italy
+    aliases:
+      football_data: [Venezia]
+      odds_api: [Venezia]
+  - name: Verona
+    country: Italy
+    aliases:
+      football_data: [Verona]
+      odds_api: [Hellas Verona]
+  # --- La Liga (SP1)
+  - name: Alaves
+    country: Spain
+    aliases:
+      football_data: [Alaves]
+      odds_api: [Alavés]
+  - name: Almeria
+    country: Spain
+    aliases:
+      football_data: [Almeria]
+  - name: Ath Bilbao
+    country: Spain
+    aliases:
+      football_data: [Ath Bilbao]
+      odds_api: [Athletic Bilbao]
+  - name: Ath Madrid
+    country: Spain
+    aliases:
+      football_data: [Ath Madrid]
+      odds_api: [Atlético Madrid]
+  - name: Barcelona
+    country: Spain
+    aliases:
+      football_data: [Barcelona]
+      odds_api: [Barcelona]
+  - name: Betis
+    country: Spain
+    aliases:
+      football_data: [Betis]
+      odds_api: [Real Betis]
+  - name: Cadiz
+    country: Spain
+    aliases:
+      football_data: [Cadiz]
+  - name: Celta
+    country: Spain
+    aliases:
+      football_data: [Celta]
+      odds_api: [Celta Vigo]
+  - name: Eibar
+    country: Spain
+    aliases:
+      football_data: [Eibar]
+  - name: Elche
+    country: Spain
+    aliases:
+      football_data: [Elche]
+      odds_api: [Elche CF]
+  - name: Espanol
+    country: Spain
+    aliases:
+      football_data: [Espanol]
+      odds_api: [Espanyol]
+  - name: Getafe
+    country: Spain
+    aliases:
+      football_data: [Getafe]
+      odds_api: [Getafe]
+  - name: Girona
+    country: Spain
+    aliases:
+      football_data: [Girona]
+  - name: Granada
+    country: Spain
+    aliases:
+      football_data: [Granada]
+  - name: Huesca
+    country: Spain
+    aliases:
+      football_data: [Huesca]
+  - name: La Coruna
+    country: Spain
+    aliases:
+      football_data: [La Coruna]
+      odds_api: [Deportivo La Coruña]
+  - name: Las Palmas
+    country: Spain
+    aliases:
+      football_data: [Las Palmas]
+  - name: Leganes
+    country: Spain
+    aliases:
+      football_data: [Leganes]
+  - name: Levante
+    country: Spain
+    aliases:
+      football_data: [Levante]
+      odds_api: [Levante]
+  - name: Malaga
+    country: Spain
+    aliases:
+      football_data: [Malaga]
+      odds_api: [Málaga]
+  - name: Mallorca
+    country: Spain
+    aliases:
+      football_data: [Mallorca]
+  - name: Osasuna
+    country: Spain
+    aliases:
+      football_data: [Osasuna]
+      odds_api: [CA Osasuna]
+  - name: Oviedo
+    country: Spain
+    aliases:
+      football_data: [Oviedo]
+  - name: Real Madrid
+    country: Spain
+    aliases:
+      football_data: [Real Madrid]
+      odds_api: [Real Madrid]
+  - name: Santander
+    country: Spain
+    aliases:
+      football_data: [Santander]
+      odds_api: [Real Racing Club de Santander]
+  - name: Sevilla
+    country: Spain
+    aliases:
+      football_data: [Sevilla]
+      odds_api: [Sevilla]
+  - name: Sociedad
+    country: Spain
+    aliases:
+      football_data: [Sociedad]
+      odds_api: [Real Sociedad]
+  - name: Valencia
+    country: Spain
+    aliases:
+      football_data: [Valencia]
+      odds_api: [Valencia]
+  - name: Valladolid
+    country: Spain
+    aliases:
+      football_data: [Valladolid]
+  - name: Vallecano
+    country: Spain
+    aliases:
+      football_data: [Vallecano]
+      odds_api: [Rayo Vallecano]
+  - name: Villarreal
+    country: Spain
+    aliases:
+      football_data: [Villarreal]
+      odds_api: [Villarreal]
+
+  # Lower divisions: added on 2026-12-04 from the HomeTeam/AwayTeam values of the
+  # football-data files 2019/20 to 2026/27 (clubs already listed above are reused).
+  # No odds_api alias yet: these leagues are not followed live.
+  # --- English Football League (E1, E2, E3)
+  - name: Barnsley
+    country: England
+    aliases:
+      football_data: [Barnsley]
+  - name: Birmingham
+    country: England
+    aliases:
+      football_data: [Birmingham]
+  - name: Blackburn
+    country: England
+    aliases:
+      football_data: [Blackburn]
+  - name: Blackpool
+    country: England
+    aliases:
+      football_data: [Blackpool]
+  - name: Bolton
+    country: England
+    aliases:
+      football_data: [Bolton]
+  - name: Bristol City
+    country: England
+    aliases:
+      football_data: [Bristol City]
+  - name: Cardiff
+    country: England
+    aliases:
+      football_data: [Cardiff]
+  - name: Charlton
+    country: England
+    aliases:
+      football_data: [Charlton]
+  - name: Derby
+    country: England
+    aliases:
+      football_data: [Derby]
+  - name: Huddersfield
+    country: England
+    aliases:
+      football_data: [Huddersfield]
+  - name: Lincoln
+    country: England
+    aliases:
+      football_data: [Lincoln]
+  - name: Middlesbrough
+    country: England
+    aliases:
+      football_data: [Middlesbrough]
+  - name: Millwall
+    country: England
+    aliases:
+      football_data: [Millwall]
+  - name: Oxford
+    country: England
+    aliases:
+      football_data: [Oxford]
+  - name: Peterboro
+    country: England
+    aliases:
+      football_data: [Peterboro]
+  - name: Plymouth
+    country: England
+    aliases:
+      football_data: [Plymouth]
+  - name: Portsmouth
+    country: England
+    aliases:
+      football_data: [Portsmouth]
+  - name: Preston
+    country: England
+    aliases:
+      football_data: [Preston]
+  - name: QPR
+    country: England
+    aliases:
+      football_data: [QPR]
+  - name: Reading
+    country: England
+    aliases:
+      football_data: [Reading]
+  - name: Rotherham
+    country: England
+    aliases:
+      football_data: [Rotherham]
+  - name: Sheffield Weds
+    country: England
+    aliases:
+      football_data: [Sheffield Weds]
+  - name: Stoke
+    country: England
+    aliases:
+      football_data: [Stoke]
+  - name: Swansea
+    country: England
+    aliases:
+      football_data: [Swansea]
+  - name: Wigan
+    country: England
+    aliases:
+      football_data: [Wigan]
+  - name: Wrexham
+    country: England
+    aliases:
+      football_data: [Wrexham]
+  - name: Wycombe
+    country: England
+    aliases:
+      football_data: [Wycombe]
+  - name: AFC Wimbledon
+    country: England
+    aliases:
+      football_data: [AFC Wimbledon]
+  - name: Accrington
+    country: England
+    aliases:
+      football_data: [Accrington]
+  - name: Bradford
+    country: England
+    aliases:
+      football_data: [Bradford]
+  - name: Bristol Rvs
+    country: England
+    aliases:
+      football_data: [Bristol Rvs]
+  - name: Bromley
+    country: England
+    aliases:
+      football_data: [Bromley]
+  - name: Burton
+    country: England
+    aliases:
+      football_data: [Burton]
+  - name: Cambridge
+    country: England
+    aliases:
+      football_data: [Cambridge]
+  - name: Carlisle
+    country: England
+    aliases:
+      football_data: [Carlisle]
+  - name: Cheltenham
+    country: England
+    aliases:
+      football_data: [Cheltenham]
+  - name: Crawley Town
+    country: England
+    aliases:
+      football_data: [Crawley Town]
+  - name: Crewe
+    country: England
+    aliases:
+      football_data: [Crewe]
+  - name: Doncaster
+    country: England
+    aliases:
+      football_data: [Doncaster]
+  - name: Exeter
+    country: England
+    aliases:
+      football_data: [Exeter]
+  - name: Fleetwood Town
+    country: England
+    aliases:
+      football_data: [Fleetwood Town]
+  - name: Forest Green
+    country: England
+    aliases:
+      football_data: [Forest Green]
+  - name: Gillingham
+    country: England
+    aliases:
+      football_data: [Gillingham]
+  - name: Leyton Orient
+    country: England
+    aliases:
+      football_data: [Leyton Orient]
+  - name: Mansfield
+    country: England
+    aliases:
+      football_data: [Mansfield]
+  - name: Milton Keynes Dons
+    country: England
+    aliases:
+      football_data: [Milton Keynes Dons]
+  - name: Morecambe
+    country: England
+    aliases:
+      football_data: [Morecambe]
+  - name: Northampton
+    country: England
+    aliases:
+      football_data: [Northampton]
+  - name: Notts County
+    country: England
+    aliases:
+      football_data: [Notts County]
+  - name: Port Vale
+    country: England
+    aliases:
+      football_data: [Port Vale]
+  - name: Rochdale
+    country: England
+    aliases:
+      football_data: [Rochdale]
+  - name: Shrewsbury
+    country: England
+    aliases:
+      football_data: [Shrewsbury]
+  - name: Southend
+    country: England
+    aliases:
+      football_data: [Southend]
+  - name: Stevenage
+    country: England
+    aliases:
+      football_data: [Stevenage]
+  - name: Stockport
+    country: England
+    aliases:
+      football_data: [Stockport]
+  - name: Swindon
+    country: England
+    aliases:
+      football_data: [Swindon]
+  - name: Tranmere
+    country: England
+    aliases:
+      football_data: [Tranmere]
+  - name: Barnet
+    country: England
+    aliases:
+      football_data: [Barnet]
+  - name: Barrow
+    country: England
+    aliases:
+      football_data: [Barrow]
+  - name: Chesterfield
+    country: England
+    aliases:
+      football_data: [Chesterfield]
+  - name: Colchester
+    country: England
+    aliases:
+      football_data: [Colchester]
+  - name: Grimsby
+    country: England
+    aliases:
+      football_data: [Grimsby]
+  - name: Harrogate
+    country: England
+    aliases:
+      football_data: [Harrogate]
+  - name: Hartlepool
+    country: England
+    aliases:
+      football_data: [Hartlepool]
+  - name: Macclesfield
+    country: England
+    aliases:
+      football_data: [Macclesfield]
+  - name: Newport County
+    country: England
+    aliases:
+      football_data: [Newport County]
+  - name: Oldham
+    country: England
+    aliases:
+      football_data: [Oldham]
+  - name: Salford
+    country: England
+    aliases:
+      football_data: [Salford]
+  - name: Scunthorpe
+    country: England
+    aliases:
+      football_data: [Scunthorpe]
+  - name: Sutton
+    country: England
+    aliases:
+      football_data: [Sutton]
+  - name: Walsall
+    country: England
+    aliases:
+      football_data: [Walsall]
+  - name: York
+    country: England
+    aliases:
+      football_data: [York]
+  # --- 2. Bundesliga (D2)
+  - name: Braunschweig
+    country: Germany
+    aliases:
+      football_data: [Braunschweig]
+  - name: Cottbus
+    country: Germany
+    aliases:
+      football_data: [Cottbus]
+  - name: Dresden
+    country: Germany
+    aliases:
+      football_data: [Dresden]
+  - name: Erzgebirge Aue
+    country: Germany
+    aliases:
+      football_data: [Erzgebirge Aue]
+  - name: Hannover
+    country: Germany
+    aliases:
+      football_data: [Hannover]
+  - name: Hansa Rostock
+    country: Germany
+    aliases:
+      football_data: [Hansa Rostock]
+  - name: Ingolstadt
+    country: Germany
+    aliases:
+      football_data: [Ingolstadt]
+  - name: Kaiserslautern
+    country: Germany
+    aliases:
+      football_data: [Kaiserslautern]
+  - name: Karlsruhe
+    country: Germany
+    aliases:
+      football_data: [Karlsruhe]
+  - name: Magdeburg
+    country: Germany
+    aliases:
+      football_data: [Magdeburg]
+  - name: Nurnberg
+    country: Germany
+    aliases:
+      football_data: [Nurnberg]
+  - name: Osnabruck
+    country: Germany
+    aliases:
+      football_data: [Osnabruck]
+  - name: Preußen Münster
+    country: Germany
+    aliases:
+      football_data: [Preußen Münster]
+  - name: Regensburg
+    country: Germany
+    aliases:
+      football_data: [Regensburg]
+  - name: Sandhausen
+    country: Germany
+    aliases:
+      football_data: [Sandhausen]
+  - name: Ulm
+    country: Germany
+    aliases:
+      football_data: [Ulm]
+  - name: Wehen
+    country: Germany
+    aliases:
+      football_data: [Wehen]
+  - name: Wurzburger Kickers
+    country: Germany
+    aliases:
+      football_data: [Wurzburger Kickers]
+  # --- Serie B (I2)
+  - name: Alessandria
+    country: Italy
+    aliases:
+      football_data: [Alessandria]
+  - name: Arezzo
+    country: Italy
+    aliases:
+      football_data: [Arezzo]
+      odds_api: [Arezzo]
+  - name: Ascoli
+    country: Italy
+    aliases:
+      football_data: [Ascoli]
+      odds_api: [Ascoli]
+  - name: Avellino
+    country: Italy
+    aliases:
+      football_data: [Avellino]
+      odds_api: [Avellino]
+  - name: Bari
+    country: Italy
+    aliases:
+      football_data: [Bari]
+  - name: Carrarese
+    country: Italy
+    aliases:
+      football_data: [Carrarese]
+      odds_api: [Carrarese]
+  - name: Catanzaro
+    country: Italy
+    aliases:
+      football_data: [Catanzaro]
+      odds_api: [US Catanzaro 1929]
+  - name: Cesena
+    country: Italy
+    aliases:
+      football_data: [Cesena]
+      odds_api: [Cesena FC]
+  - name: Chievo
+    country: Italy
+    aliases:
+      football_data: [Chievo]
+  - name: Cittadella
+    country: Italy
+    aliases:
+      football_data: [Cittadella]
+  - name: Cosenza
+    country: Italy
+    aliases:
+      football_data: [Cosenza]
+  - name: FeralpiSalo
+    country: Italy
+    aliases:
+      football_data: [FeralpiSalo]
+  - name: Juve Stabia
+    country: Italy
+    aliases:
+      football_data: [Juve Stabia]
+      odds_api: [Juve Stabia]
+  - name: Lecco
+    country: Italy
+    aliases:
+      football_data: [Lecco]
+  - name: Livorno
+    country: Italy
+    aliases:
+      football_data: [Livorno]
+  - name: Mantova
+    country: Italy
+    aliases:
+      football_data: [Mantova]
+      odds_api: [Mantova]
+  - name: Modena
+    country: Italy
+    aliases:
+      football_data: [Modena]
+      odds_api: [Modena]
+  - name: Padova
+    country: Italy
+    aliases:
+      football_data: [Padova]
+      odds_api: [Padova]
+  - name: Palermo
+    country: Italy
+    aliases:
+      football_data: [Palermo]
+      odds_api: [Palermo]
+  - name: Perugia
+    country: Italy
+    aliases:
+      football_data: [Perugia]
+  - name: Pescara
+    country: Italy
+    aliases:
+      football_data: [Pescara]
+  - name: Pordenone
+    country: Italy
+    aliases:
+      football_data: [Pordenone]
+  - name: Reggiana
+    country: Italy
+    aliases:
+      football_data: [Reggiana]
+  - name: Reggina
+    country: Italy
+    aliases:
+      football_data: [Reggina]
+  - name: Sudtirol
+    country: Italy
+    aliases:
+      football_data: [Sudtirol]
+      odds_api: [Südtirol]
+  - name: Ternana
+    country: Italy
+    aliases:
+      football_data: [Ternana]
+  - name: Trapani
+    country: Italy
+    aliases:
+      football_data: [Trapani]
+  - name: Vicenza
+    country: Italy
+    aliases:
+      football_data: [Vicenza]
+      odds_api: [Vicenza]
+  - name: Virtus Entella
+    country: Italy
+    aliases:
+      football_data: [Virtus Entella]
+      odds_api: [Virtus Entella]
+  # --- Segunda División (SP2)
+  - name: Albacete
+    country: Spain
+    aliases:
+      football_data: [Albacete]
+  - name: Alcorcon
+    country: Spain
+    aliases:
+      football_data: [Alcorcon]
+  - name: Amorebieta
+    country: Spain
+    aliases:
+      football_data: [Amorebieta]
+  - name: Andorra
+    country: Spain
+    aliases:
+      football_data: [Andorra]
+  - name: Burgos
+    country: Spain
+    aliases:
+      football_data: [Burgos]
+  - name: Cartagena
+    country: Spain
+    aliases:
+      football_data: [Cartagena]
+  - name: Castellon
+    country: Spain
+    aliases:
+      football_data: [Castellon]
+  - name: Celta B
+    country: Spain
+    aliases:
+      football_data: [Celta B]
+  - name: Ceuta
+    country: Spain
+    aliases:
+      football_data: [Ceuta]
+  - name: Cordoba
+    country: Spain
+    aliases:
+      football_data: [Cordoba]
+  - name: Cultural Leonesa
+    country: Spain
+    aliases:
+      football_data: [Cultural Leonesa]
+  - name: Eldense
+    country: Spain
+    aliases:
+      football_data: [Eldense]
+  - name: Extremadura UD
+    country: Spain
+    aliases:
+      football_data: [Extremadura UD]
+  - name: Ferrol
+    country: Spain
+    aliases:
+      football_data: [Ferrol]
+  - name: Fuenlabrada
+    country: Spain
+    aliases:
+      football_data: [Fuenlabrada]
+  - name: Ibiza
+    country: Spain
+    aliases:
+      football_data: [Ibiza]
+  - name: Logrones
+    country: Spain
+    aliases:
+      football_data: [Logrones]
+  - name: Lugo
+    country: Spain
+    aliases:
+      football_data: [Lugo]
+  - name: Mirandes
+    country: Spain
+    aliases:
+      football_data: [Mirandes]
+  - name: Numancia
+    country: Spain
+    aliases:
+      football_data: [Numancia]
+  - name: Ponferradina
+    country: Spain
+    aliases:
+      football_data: [Ponferradina]
+  - name: Sabadell
+    country: Spain
+    aliases:
+      football_data: [Sabadell]
+  - name: Sociedad B
+    country: Spain
+    aliases:
+      football_data: [Sociedad B]
+  - name: Sp Gijon
+    country: Spain
+    aliases:
+      football_data: [Sp Gijon]
+  - name: Tenerife
+    country: Spain
+    aliases:
+      football_data: [Tenerife]
+  - name: Villarreal B
+    country: Spain
+    aliases:
+      football_data: [Villarreal B]
+  - name: Zaragoza
+    country: Spain
+    aliases:
+      football_data: [Zaragoza]
+  # --- Ligue 2 (F2)
+  - name: Annecy
+    country: France
+    aliases:
+      football_data: [Annecy]
+  - name: Bastia
+    country: France
+    aliases:
+      football_data: [Bastia]
+  - name: Boulogne
+    country: France
+    aliases:
+      football_data: [Boulogne]
+  - name: Caen
+    country: France
+    aliases:
+      football_data: [Caen]
+  - name: Chambly
+    country: France
+    aliases:
+      football_data: [Chambly]
+  - name: Chateauroux
+    country: France
+    aliases:
+      football_data: [Chateauroux]
+  - name: Concarneau
+    country: France
+    aliases:
+      football_data: [Concarneau]
+  - name: Dunkerque
+    country: France
+    aliases:
+      football_data: [Dunkerque]
+  - name: Grenoble
+    country: France
+    aliases:
+      football_data: [Grenoble]
+  - name: Guingamp
+    country: France
+    aliases:
+      football_data: [Guingamp]
+  - name: Laval
+    country: France
+    aliases:
+      football_data: [Laval]
+  - name: Martigues
+    country: France
+    aliases:
+      football_data: [Martigues]
+  - name: Nancy
+    country: France
+    aliases:
+      football_data: [Nancy]
+  - name: Niort
+    country: France
+    aliases:
+      football_data: [Niort]
+  - name: Orleans
+    country: France
+    aliases:
+      football_data: [Orleans]
+  - name: Pau FC
+    country: France
+    aliases:
+      football_data: [Pau FC]
+  - name: Quevilly Rouen
+    country: France
+    aliases:
+      football_data: [Quevilly Rouen]
+  - name: Red Star
+    country: France
+    aliases:
+      football_data: [Red Star]
+  - name: Rodez
+    country: France
+    aliases:
+      football_data: [Rodez]
+  - name: Sochaux
+    country: France
+    aliases:
+      football_data: [Sochaux]
+  - name: Valenciennes
+    country: France
+    aliases:
+      football_data: [Valenciennes]
+
+  # --- Primeira Liga (P1), added 2026-12-07 from the HomeTeam/AwayTeam values of
+  # the football-data files 2019/20 to 2026/27 (29 teams). odds_api aliases added
+  # by hand the same day from /events (16 teams; Benfica and Sp Braga not listed).
+  # Aves (CD Aves, 2019/20) and AVS (AVS Futebol SAD, from 2024/25) are different clubs.
+  - name: AVS
+    country: Portugal
+    aliases:
+      football_data: [AVS]
+  - name: Academico Viseu
+    country: Portugal
+    aliases:
+      football_data: [Academico Viseu]
+      odds_api: ["Académico de Viseu"]
+  - name: Alverca
+    country: Portugal
+    aliases:
+      football_data: [Alverca]
+      odds_api: ["Alverca"]
+  - name: Arouca
+    country: Portugal
+    aliases:
+      football_data: [Arouca]
+      odds_api: ["Arouca"]
+  - name: Aves
+    country: Portugal
+    aliases:
+      football_data: [Aves]
+  - name: Belenenses
+    country: Portugal
+    aliases:
+      football_data: [Belenenses]
+  - name: Benfica
+    country: Portugal
+    aliases:
+      football_data: [Benfica]
+  - name: Boavista
+    country: Portugal
+    aliases:
+      football_data: [Boavista]
+  - name: Casa Pia
+    country: Portugal
+    aliases:
+      football_data: [Casa Pia]
+      odds_api: ["Casa Pia"]
+  - name: Chaves
+    country: Portugal
+    aliases:
+      football_data: [Chaves]
+  - name: Estoril
+    country: Portugal
+    aliases:
+      football_data: [Estoril]
+      odds_api: ["Estoril"]
+  - name: Estrela
+    country: Portugal
+    aliases:
+      football_data: [Estrela]
+      odds_api: ["CF Estrela"]
+  - name: Famalicao
+    country: Portugal
+    aliases:
+      football_data: [Famalicao]
+      odds_api: ["Famalicão"]
+  - name: Farense
+    country: Portugal
+    aliases:
+      football_data: [Farense]
+  - name: Gil Vicente
+    country: Portugal
+    aliases:
+      football_data: [Gil Vicente]
+      odds_api: ["Gil Vicente"]
+  - name: Guimaraes
+    country: Portugal
+    aliases:
+      football_data: [Guimaraes]
+      odds_api: ["Vitória SC"]
+  - name: Maritimo
+    country: Portugal
+    aliases:
+      football_data: [Maritimo]
+      odds_api: ["CS Maritimo"]
+  - name: Moreirense
+    country: Portugal
+    aliases:
+      football_data: [Moreirense]
+      odds_api: ["Moreirense FC"]
+  - name: Nacional
+    country: Portugal
+    aliases:
+      football_data: [Nacional]
+      odds_api: ["Nacional"]
+  - name: Pacos Ferreira
+    country: Portugal
+    aliases:
+      football_data: [Pacos Ferreira]
+  - name: Portimonense
+    country: Portugal
+    aliases:
+      football_data: [Portimonense]
+  - name: Porto
+    country: Portugal
+    aliases:
+      football_data: [Porto]
+      odds_api: ["FC Porto"]
+  - name: Rio Ave
+    country: Portugal
+    aliases:
+      football_data: [Rio Ave]
+      odds_api: ["Rio Ave FC"]
+  - name: Santa Clara
+    country: Portugal
+    aliases:
+      football_data: [Santa Clara]
+      odds_api: ["Santa Clara"]
+  - name: Setubal
+    country: Portugal
+    aliases:
+      football_data: [Setubal]
+  - name: Sp Braga
+    country: Portugal
+    aliases:
+      football_data: [Sp Braga]
+  - name: Sp Lisbon
+    country: Portugal
+    aliases:
+      football_data: [Sp Lisbon]
+      odds_api: ["Sporting Lisbon"]
+  - name: Tondela
+    country: Portugal
+    aliases:
+      football_data: [Tondela]
+  - name: Vizela
+    country: Portugal
+    aliases:
+      football_data: [Vizela]
+
+  # --- Saudi Pro League (SA), added 2026-12-07. Not on football-data.co.uk:
+  # canonical name = The Odds API spelling (/events of that day, 18 teams).
+  - name: "Abha Club"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Abha Club"]
+  - name: "Al-Ahli"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Ahli"]
+  - name: "Al-Ettifaq"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Ettifaq"]
+  - name: "Al-Faisaly KSA FC"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Faisaly KSA FC"]
+  - name: "Al-Fateh"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Fateh"]
+  - name: "Al-Fayha"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Fayha"]
+  - name: "Al-Hazem"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Hazem"]
+  - name: "Al-Hilal"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Hilal"]
+  - name: "Al-Ittihad"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Ittihad"]
+  - name: "Al-Khaleej"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Khaleej"]
+  - name: "Al-Kholood"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Kholood"]
+  - name: "Al-Nassr"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Nassr"]
+  - name: "Al-Qadsiah"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Qadsiah"]
+  - name: "Al-Riyadh"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Riyadh"]
+  - name: "Al-Shabab"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Shabab"]
+  - name: "Al-Taawoun"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Al-Taawoun"]
+  - name: "Diriyah Club"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Diriyah Club"]
+  - name: "Neom"
+    country: Saudi Arabia
+    aliases:
+      odds_api: ["Neom"]
