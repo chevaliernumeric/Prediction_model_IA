@@ -40,7 +40,8 @@ EXPECTED_COLUMNS = {
     },
     "match_stats": {
         "id", "match_id", "source", "xg_home", "xg_away", "shots_home", "shots_away",
-        "shots_on_target_home", "shots_on_target_away",
+        "shots_on_target_home", "shots_on_target_away", "corners_home", "corners_away",
+        "yellow_home", "yellow_away", "red_home", "red_away",
     },
     "predictions": {
         "id", "match_id", "model_version", "computed_at", "p_home", "p_draw", "p_away",
@@ -64,6 +65,8 @@ EXPECTED_COLUMNS = {
                          "ci_low", "ci_high", "state"},
     "gap_followups": {"id", "bet_id", "delay_minutes", "planned_at", "captured_at", "price",
                       "fair_p", "value", "status", "detail"},
+    "score_forecasts": {"id", "match_id", "kind", "model_version", "computed_at", "lambda_home",
+                        "lambda_away", "rho", "matrix"},
 }  # fmt: skip
 
 

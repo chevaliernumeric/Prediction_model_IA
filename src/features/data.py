@@ -27,6 +27,12 @@ MATCH_COLUMNS = [
 STATS_COLUMNS = [
     "shots_on_target_home",
     "shots_on_target_away",
+    "corners_home",
+    "corners_away",
+    "yellow_home",
+    "yellow_away",
+    "red_home",
+    "red_away",
     "xg_home",
     "xg_away",
 ]

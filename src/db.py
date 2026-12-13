@@ -47,6 +47,7 @@ FOLLOWUP_STATUSES = ("measured", "missing", "skipped")
 # Closing prices kept for information next to the reference (bets.closing_price).
 CLOSING_KINDS = ("same_bookmaker", "exchange", "live")
 JOB_STATUSES = ("running", "ok", "failed", "missed")
+FORECAST_KINDS = ("goals", "corners", "yellows", "reds")
 
 
 def _in_list(column: str, values: tuple[str, ...]) -> str:
@@ -193,6 +194,12 @@ class MatchStats(Base):
     shots_away: Mapped[int | None] = mapped_column(Integer)
     shots_on_target_home: Mapped[int | None] = mapped_column(Integer)
     shots_on_target_away: Mapped[int | None] = mapped_column(Integer)
+    corners_home: Mapped[int | None] = mapped_column(Integer)  # football-data HC / AC
+    corners_away: Mapped[int | None] = mapped_column(Integer)
+    yellow_home: Mapped[int | None] = mapped_column(Integer)  # football-data HY / AY
+    yellow_away: Mapped[int | None] = mapped_column(Integer)
+    red_home: Mapped[int | None] = mapped_column(Integer)  # football-data HR / AR
+    red_away: Mapped[int | None] = mapped_column(Integer)
 
 
 class Prediction(Base):
@@ -387,6 +394,34 @@ class FinalTestView(Base):
     first_viewed_at: Mapped[datetime] = mapped_column(UtcDateTime())
     params_hash: Mapped[str] = mapped_column(String(64))
     params_json: Mapped[str] = mapped_column(Text)
+
+
+class ScoreForecast(Base):
+    """Information-only forecast of a match: the full score matrix
+    P(home = i, away = j) of goals (or corners), with the model version and
+    the computation time (rule 4). No odds are used to compute it; never used
+    for paper bets."""
+
+    __tablename__ = "score_forecasts"
+    __table_args__ = (
+        UniqueConstraint(
+            "match_id", "kind", "model_version", "computed_at", name="uq_score_forecasts_run"
+        ),  # fmt: skip
+        CheckConstraint(_in_list("kind", FORECAST_KINDS), name="ck_score_forecasts_kind"),
+        CheckConstraint("lambda_home > 0 AND lambda_away > 0", name="ck_score_forecasts_lambda"),
+        Index("ix_score_forecasts_computed", "computed_at"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("matches.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    model_version: Mapped[str] = mapped_column(String(50))
+    computed_at: Mapped[datetime] = mapped_column(UtcDateTime())
+    lambda_home: Mapped[float] = mapped_column(Float)  # expected count before rho
+    lambda_away: Mapped[float] = mapped_column(Float)
+    rho: Mapped[float | None] = mapped_column(Float)
+    # JSON list of rows: matrix[i][j] = P(home = i, away = j), i, j = 0..max.
+    matrix: Mapped[str] = mapped_column(Text)
 
 
 class AppState(Base):

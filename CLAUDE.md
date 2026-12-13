@@ -9,7 +9,11 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
 
 ## Mode observation (depuis le 07/12/2026)
 - Plus de développement prévu, sauf l'image de production + le guide VPS (tâche
-  séparée). Le reste : corrections de pannes seulement, après accord.
+  séparée) et les pronostics de toutes les issues (rouvert par l'utilisateur le
+  09/12/2026 : étape A buts, puis étape B corners, toutes deux faites le
+  12/12/2026 ; étape C cartons, ajoutée et faite le 13/12/2026 ; voir
+  « Pronostics de toutes les issues »). Le reste :
+  corrections de pannes seulement, après accord.
 - Chaque semaine dans /bilan, pour chaque stratégie (modèle, cotes en retard
   sur Pinnacle, recherche Serie B) :
   - « Alertes par marché » (5 marchés) : état de la décision du lundi, paris
@@ -321,6 +325,14 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   Notifier.info (paris, bilans) n'est pas envoyé mais reste journalisé ;
   Notifier.alert (pannes) toujours envoyé. Les paris fictifs sont toujours
   enregistrés.
+- Envoi Telegram (09/12/2026, connexion du PC vers api.telegram.org instable) :
+  3 essais par message (alerts.telegram_retries, 3 s d'écart ; 1 seul essai dans
+  la minute qui suit un échec). Échec = file d'attente (app_state
+  telegram_outbox, src/alerts/state.py Outbox, 50 messages, 24 h au plus),
+  renvoyée « (envoi différé : message du ...) » après le prochain envoi réussi et
+  à chaque passage de la surveillance. Un message info en file n'est pas renvoyé
+  pendant /pause. Câblé dans jobs/scheduler.py make_context (le bot répond par
+  python-telegram-bot, sans cette file).
 - src/betting/journal.py : journal et statistiques partagés (/bilan, tableau
   de bord). CLV = cote prise / clôture de référence (AvgC juste) - 1.
 - dashboard/app.py (Streamlit, service compose `dashboard`, port 8501 local) ;
@@ -516,6 +528,94 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   (e) cible buts + xG (pas de xG historiques). Non testé : (c) dispersion
   (Poisson conforme sauf I1, écart trop faible).
 - xG : voir « Tâches en attente ».
+
+## Pronostics de toutes les issues (depuis le 09/12/2026)
+- Demande de l'utilisateur : prédire toutes les issues (nul, nombre de buts,
+  corners), affichées sur Telegram ET au tableau de bord. Information seulement :
+  aucun pari fictif, aucune alerte de pari, rien ne passe par filters.py.
+- Étape A (buts, faite le 09/12/2026) : src/models/goal_markets.py définit chaque
+  issue comme un événement sur le score final (1X2, double chance, nul 0-0 / nul
+  avec buts, exactement 0..5 et 6+ buts, +/-0,5 à 4,5, les deux marquent, buts
+  par équipe, clean sheet, écart de 2 buts ou plus...), calculée sur la matrice
+  des scores de Dixon-Coles 0.2 (probabilités brutes, non calibrées).
+  src/models/forecasts.py : ajustement à as_of = maintenant par championnat live
+  avec historique football-data (top 5 + P1 + I2 ; SA impossible), table
+  score_forecasts (migration 0009 ; matrice JSON, version, computed_at, kind
+  goals | corners). Tâche de 7 h : pronostics des 24 h (live.forecasts) enregistrés
+  puis un message par championnat (src/alerts/forecast_messages.py), échec =
+  alerte sans bloquer le reste. /pronos : derniers pronostics enregistrés.
+  Tableau de bord : page dashboard/pages/1_Pronostics.py. P1 et I2 portent la
+  mention « hors backtest du modèle ». À la main :
+  `python -m src.models.forecasts [--hours N] [--send]`.
+- Fiabilité (src/backtest/goal_markets_check.py, passage E02 de validation,
+  2023/24-2024/25, 3 504 matchs, 24 h avant) : reports/scores/calibration_marches.csv.
+  Conformes (|z| <= 2) : nul, totaux 1 à 6+, +/-1,5, +/-2,5. Écarts moyens : 0-0
+  surestimé (7,2 % prédit, 6,1 % observé), nul avec buts sous-estimé (17,7 % contre
+  19,6 %), les deux marquent sous-estimé (53,7 % contre 55,5 %), l'équipe à
+  l'extérieur marque plus souvent que prévu (69,8 % contre 71,8 %), victoire à
+  domicile par 2 buts ou plus surestimée (23,7 % contre 22,0 %). Le critère « pire
+  tranche > 5 points » (tranches de 100 matchs et plus) est bruité : à revoir.
+  Aucune cote historique pour ces marchés : rien ne dit qu'ils battent les
+  bookmakers.
+- Étape B (corners, faite le 12/12/2026) : HC/AC chargés dans match_stats
+  (corners_home/away, migration 0010, > 99,9 % des matchs ; 9,4-10,3 corners par
+  match ; total plus dispersé que Poisson, corrélation domicile/extérieur
+  négative ~-0,25). src/models/corners.py : log lambda = mu + h + att - dfn,
+  pondération exp(-xi x jours), a priori N(0 ; 0,2) sur chaque équipe, promus
+  vers les relégués (0,3), résultats connus à as_of seulement (anti-fuite testé).
+  Loi « split » : total binomiale négative (phi_total) + part du domicile
+  bêta-binomiale (split_icc), seule à reproduire dispersion ET corrélation
+  négative. Issues : src/models/corner_markets.py (qui a le plus de corners,
+  total +/-7,5 à 12,5, par équipe). Réglages models.corners (corners-0.1).
+- Backtest des corners (src/backtest/corners_eval.py, protocole fixé le 09/12
+  avant tout résultat ; rapports reports/corners/) : sélection 2021/22-2022/23,
+  grille {poisson, negbin, split} x xi {0,001 ; 0,002 ; 0,004} : split, xi 0,002
+  (log score exact 4,6239 contre 4,7039 pour le meilleur Poisson). Validation
+  2023/24-2024/25 contre la moyenne du championnat : exact -0,084 [-0,100 ;
+  -0,067], total -0,006 [-0,014 ; +0,001], meilleur les deux saisons : effets
+  d'équipe RETENUS. Calibration top 5 : 23/23 issues avec |z| <= 2 (critère
+  « pire tranche > 5 points » bruité, comme pour les buts). Information : I2
+  23/23 conformes ; P1 11/23 seulement (total surestimé, +9,5 z -3,0) : corners
+  du Portugal peu fiables.
+- En direct : la tâche de 7 h, /pronos et `python -m src.models.forecasts`
+  calculent aussi les corners (score_forecasts kind = corners, rho vide) ; deux
+  lignes par match dans le message (corners attendus, +8,5 à +11,5, qui en aura
+  le plus). Tableau de bord : section Corners (issues, total) et fiabilité.
+  Aucune cote de corners historique : rien ne dit que ces pronostics battent les
+  bookmakers. Information seulement, jamais de pari fictif.
+- Étape C (cartons, demandée et validée par l'utilisateur le 13/12/2026, faite le
+  13/12) : HY/AY/HR/AR chargés dans match_stats (yellow_*/red_*, migration 0011,
+  qui ajoute aussi les types yellows / reds à score_forecasts). Comptage
+  football-data (peut différer des règles des bookmakers ; notes.txt non lu :
+  football-data a répondu 429). Arbitre absent (seulement E0, et après le match) :
+  non utilisé. Jaunes par match 3,6 (E0) à 5,2 (P1), niveaux qui changent d'une
+  saison à l'autre (I1 5,1 en 2019/20, 3,2 en 2026/27) ; jaunes domicile /
+  extérieur corrélés positivement (+0,12 à +0,24).
+  Modèle : src/models/corners.py généralisé (CountModel, colonnes en paramètre ;
+  options xi_level = niveau du championnat réestimé avec un oubli rapide, et
+  closeness = |écart Elo| / 400 du match calculé par build_features_at ; toutes
+  deux désactivées pour corners-0.1). src/models/cards.py : colonnes, issues
+  (jaunes : total +/-2,5 à 6,5, par équipe +0,5 à 2,5, qui en prend le plus ;
+  rouges : au moins un, par équipe), calcul de l'écart Elo.
+- Backtest des cartons (src/backtest/cards_eval.py, protocole fixé le 13/12 avant
+  tout résultat ; reports/cards/) : jaunes, sélection : split, xi 0,004 (negbin =
+  Poisson, pas de surdispersion par équipe) ; xi_level 0,01 meilleur en moyenne
+  mais pas sur chaque saison : non retenu ; match serré RETENU (exact 3,3500 ->
+  3,3442). Validation contre la moyenne du championnat : exact -0,038 [-0,048 ;
+  -0,027], total -0,023 [-0,031 ; -0,014], les deux saisons : effets d'équipe
+  RETENUS (yellows-0.1). Calibration : totaux +/-2,5 à 6,5 conformes sauf +5,5
+  (z -2,2) ; « autant de jaunes » sous-estimé (19,9 % prédit, 23,3 % observé,
+  z +5,0) et « domicile en prend plus » surestimé (34,8 % contre 32,2 %) : les
+  arbitres équilibrent les cartons plus qu'une répartition binomiale (le modèle
+  ne sait pas faire une part sous-dispersée) ; extérieur +0,5 / +1,5 un peu
+  sous-estimés. I2 13/19 conformes (+6,5 surestimé, z -3,2), P1 18/19.
+  Rouges : Poisson, xi 0,002 ; effets d'équipe pas meilleurs en 2023/24 : moyenne
+  du championnat seulement (reds-0.1) ; « au moins un rouge » conforme (17,3 %
+  prédit, 16,5 % observé) mais pas mieux qu'une fréquence fixe.
+- En direct : tâche de 7 h, /pronos, `python -m src.models.forecasts` et tableau
+  de bord (section Cartons, fiabilité jaunes et rouges) ; deux lignes par match
+  (jaunes attendus, +2,5 à +5,5 ; qui en prend le plus, au moins un rouge).
+  Aucune cote de cartons historique. Information seulement.
 
 ## Tâches en attente
 - xG historiques (décision du 07/12/2026) : pas d'achat Sportmonks pour le

@@ -425,6 +425,28 @@ def minimums_active(ctx: Context) -> bool:
     return bool(active_markets(ctx.engine, ctx.settings, gap.STRATEGY))
 
 
+def send_forecasts(ctx: Context, now: datetime) -> int:
+    """Goal forecasts (every market, information only) of the next hours:
+    stored, then one message per league. A failure is reported and never
+    blocks the rest of the morning task. Returns the number stored."""
+    from src.alerts.forecast_messages import forecast_messages
+    from src.models.forecasts import forecast_upcoming, store
+
+    hours = float(ctx.settings.live["forecasts"]["window_hours"])
+    try:
+        run = forecast_upcoming(ctx.engine, ctx.settings, now, hours)
+        n = store(ctx.engine, run.forecasts)
+        messages = forecast_messages(ctx.engine, ctx.settings, run.forecasts, run.problems)
+    except Exception as exc:  # noqa: BLE001 - information only: report and go on
+        log.exception("Pronostics en échec")
+        ctx.notifier.alert(f"Pronostics de 7 h en échec : {type(exc).__name__}: {exc}")
+        return 0
+    for message in messages:
+        ctx.notifier.info(message)
+    log.info("%d pronostic(s) enregistré(s)", n)
+    return n
+
+
 def job_morning(ctx: Context) -> list[int]:
     """7 h: fixtures of the next 48 h (free). Odds only for the minimum prices,
     when at least one pinnacle_gap market is active; paper bets are made by the
@@ -441,6 +463,7 @@ def job_morning(ctx: Context) -> list[int]:
         return []
     if fixtures.problems:
         ctx.notifier.alert("Calendrier :\n- " + "\n- ".join(fixtures.problems))
+    send_forecasts(ctx, now)
     if not minimums_active(ctx):
         log.info("Relevé de 7 h sans cotes : cotes minimum coupées (marchés en observation)")
         return []

@@ -157,6 +157,12 @@ class ParsedRow:
     xg_away: float | None = None
     shots_on_target_home: int | None = None
     shots_on_target_away: int | None = None
+    corners_home: int | None = None
+    corners_away: int | None = None
+    yellow_home: int | None = None
+    yellow_away: int | None = None
+    red_home: int | None = None
+    red_away: int | None = None
 
 
 @dataclass
@@ -257,6 +263,12 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
             ("AS", "shots_away", int),
             ("HST", "shots_on_target_home", int),
             ("AST", "shots_on_target_away", int),
+            ("HC", "corners_home", int),
+            ("AC", "corners_away", int),
+            ("HY", "yellow_home", int),
+            ("AY", "yellow_away", int),
+            ("HR", "red_home", int),
+            ("AR", "red_away", int),
             ("HxG", "xg_home", float),
             ("AxG", "xg_away", float),
         ):
@@ -445,6 +457,12 @@ def load_parsed(
             "shots_away": row.shots_away,
             "shots_on_target_home": row.shots_on_target_home,
             "shots_on_target_away": row.shots_on_target_away,
+            "corners_home": row.corners_home,
+            "corners_away": row.corners_away,
+            "yellow_home": row.yellow_home,
+            "yellow_away": row.yellow_away,
+            "red_home": row.red_home,
+            "red_away": row.red_away,
             "xg_home": row.xg_home,
             "xg_away": row.xg_away,
         }

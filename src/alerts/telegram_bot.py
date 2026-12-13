@@ -1,4 +1,4 @@
-"""Telegram bot: one message per value bet, and the /bilan, /pause, /reprise,
+"""Telegram bot: one message per value bet, and the /bilan, /pronos, /pause, /reprise,
 /activer and /desactiver commands. Paper bets only: nothing here places a
 real bet.
 
@@ -38,10 +38,11 @@ log = logging.getLogger(__name__)
 BOOKMAKER_NAMES = {"onexbet": "1xBet / Linebet", "pinnacle": "Pinnacle", "betclic_fr": "Betclic",
                    "winamax_fr": "Winamax", "unibet_fr": "Unibet"}  # fmt: skip
 WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-COMMANDS = ("bilan", "pause", "reprise", "activer", "desactiver", "aide")
+COMMANDS = ("bilan", "pronos", "pause", "reprise", "activer", "desactiver", "aide")
 HELP = (
     "Commandes :\n"
     "/bilan : ROI, CLV, bankroll fictive et alertes par marché\n"
+    "/pronos : pronostics des prochaines 24 h (nul, buts, scores, corners, cartons...)\n"
     "/pause : suspend l'envoi des paris et des bilans (les alertes de panne restent)\n"
     "/reprise : relance l'envoi\n"
     "/activer <marché> : démarre les alertes d'un marché déclaré actif "
@@ -349,6 +350,43 @@ def bilan_text(engine: Engine, settings) -> str:
 # --- commands -------------------------------------------------------------------------------
 
 
+def forecasts_text(engine: Engine, settings, now: datetime) -> list[str]:
+    """/pronos: latest stored forecasts (goals, corners, cards) of the next hours."""
+    from datetime import timedelta
+
+    from src.alerts.forecast_messages import forecast_messages
+    from src.models.forecasts import CORNERS, REDS, YELLOWS, latest
+
+    hours = float(settings.live["forecasts"]["window_hours"])
+    end = now + timedelta(hours=hours)
+    found = [f for kind in ("goals", CORNERS, YELLOWS, REDS)
+             for f in latest(engine, now, end, kind)]  # fmt: skip
+    messages = forecast_messages(engine, settings, found)
+    return messages or [f"Aucun pronostic enregistré pour les {hours:.0f} prochaines heures "
+                        "(ils sont calculés à 7 h)."]  # fmt: skip
+
+
+def split_message(text: str, limit: int = 4000) -> list[str]:
+    """Telegram refuses messages above 4096 characters: cut between
+    paragraphs (blank lines), or hard-cut a paragraph longer than the limit."""
+    parts, current = [], ""
+    for para in text.split("\n\n"):
+        while len(para) > limit:
+            if current:
+                parts.append(current)
+                current = ""
+            parts.append(para[:limit])
+            para = para[limit:]
+        if current and len(current) + 2 + len(para) > limit:
+            parts.append(current)
+            current = para
+        else:
+            current = f"{current}\n\n{para}" if current else para
+    if current or not parts:
+        parts.append(current)
+    return parts
+
+
 def parse_chat_id(raw: str | None) -> int:
     try:
         return int(str(raw).strip())
@@ -366,6 +404,8 @@ def handle_command(command: str, engine: Engine, settings, now: datetime | None 
     now = now or datetime.now(UTC)
     if command == "bilan":
         return bilan_text(engine, settings)
+    if command == "pronos":
+        return "\n\n".join(forecasts_text(engine, settings, now))
     if command == "activer":
         return activate(engine, settings, args[0] if args else None, now)
     if command == "desactiver":
@@ -401,7 +441,8 @@ def build_application(token: str, chat_id: int, engine: Engine, settings):
             except Exception as exc:  # noqa: BLE001 - reported to the owner, bot keeps running
                 log.exception("Commande /%s en échec", command)
                 text = f"⚠️ Commande /{command} en échec : {type(exc).__name__}"
-            await update.effective_message.reply_text(text)
+            for part in split_message(text):
+                await update.effective_message.reply_text(part)
 
         return handler
 

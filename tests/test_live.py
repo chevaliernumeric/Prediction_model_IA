@@ -488,7 +488,7 @@ def test_notifier_logs_and_sends(caplog):
     loud = Notifier("TOKEN123", "42", session=post)
     loud.info("bilan")
     assert post.posts[0][1] == {"chat_id": "42", "text": "bilan"}
-    broken = Notifier("TOKEN123", "42", session=FakePost(fail=True))
+    broken = Notifier("TOKEN123", "42", session=FakePost(fail=True), sleep=lambda s: None)
     broken.alert("x")  # never raises
     assert "TOKEN123" not in caplog.text
 

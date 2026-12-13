@@ -151,6 +151,9 @@ def test_parse_recent_file_with_xg():
     assert (marseille.xg_home, marseille.xg_away) == (1.86, 0.19)
     assert (marseille.shots_home, marseille.shots_away) == (14, 5)
     assert (marseille.shots_on_target_home, marseille.shots_on_target_away) == (8, 2)
+    assert (marseille.corners_home, marseille.corners_away) == (3, 4)
+    assert (marseille.yellow_home, marseille.yellow_away) == (1, 2)
+    assert (marseille.red_home, marseille.red_away) == (0, 1)
     assert marseille.kickoff_utc == datetime(2026, 8, 21, 18, 45, tzinfo=UTC)
     assert parsed.rows[1].kickoff_utc == datetime(2026, 11, 1, 14, 0, tzinfo=UTC)
     bookmakers = {c.bookmaker for c, _ in marseille.odds}
@@ -185,6 +188,13 @@ def test_load_inserts_matches_odds_and_stats(engine):
         stats = s.scalars(select(MatchStats).where(MatchStats.match_id == match.id)).one()
         assert (stats.shots_home, stats.shots_away, stats.xg_home) == (5, 13, None)
         assert (stats.shots_on_target_home, stats.shots_on_target_away) == (2, 6)
+        assert (stats.corners_home, stats.corners_away) == (2, 3)
+        assert (stats.yellow_home, stats.yellow_away, stats.red_home, stats.red_away) == (
+            2,
+            2,
+            0,
+            0,
+        )
         assert coverage(s, "E0", "2020-2021") == (4, 4, 4)
 
 
