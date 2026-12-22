@@ -498,7 +498,8 @@ def job_morning(ctx: Context) -> list[int]:
         if not upcoming:
             continue
         try:
-            report = snapshot(client, ctx.engine, settings, league, now, end, now, ESSENTIAL)
+            report = snapshot(client, ctx.engine, settings, league, now, end, now, ESSENTIAL,
+                              snapshot_markets(settings, league, "first"))  # fmt: skip
         except SourceError as exc:
             ctx.notifier.alert(str(exc))
             continue
@@ -525,7 +526,7 @@ def _end_of_day(ctx: Context, kickoff: datetime) -> datetime:
 def snapshot_markets(settings, league: str, kind: str) -> list[str]:
     """The Odds API markets of a snapshot (live.snapshots): kind first or later."""
     cfg = settings.live["snapshots"]
-    if league in settings.research_leagues:
+    if league in settings.light_leagues:  # research and light leagues: 1X2 only
         return list(cfg["research_markets"])
     return list(cfg["first_markets"] if kind == "first" else cfg["later_markets"])
 

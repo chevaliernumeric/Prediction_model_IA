@@ -260,6 +260,35 @@ def test_match_events_creates_and_reschedules(engine):
         assert s.scalars(select(Match)).one().kickoff_utc == KICKOFF + timedelta(hours=2)
 
 
+def test_play_off_event_never_goes_to_the_finished_regular_match(engine):
+    # Belgian play-offs: the pair already met this season (FINISHED, 9 days ago).
+    add_teams(engine)
+    with session_scope(engine) as s:
+        s.add(Match(league="B1", season="2026-2027", home_team_id=1, away_team_id=2,
+                    kickoff_utc=NOW - timedelta(days=9), status="FINISHED",
+                    home_goals=2, away_goals=0))  # fmt: skip
+    report = FixtureReport()
+    match_events(engine, "B1", [event("p1", "Team 1", "Team 2", KICKOFF)], NOW, report)
+    assert len(report.created) == 1
+    with session_scope(engine) as s:
+        new = s.get(Match, report.created[0])
+        assert (new.meeting, new.status, new.kickoff_utc) == (2, "SCHEDULED", KICKOFF)
+        regular = s.scalars(select(Match).where(Match.meeting == 1)).one()
+        assert (regular.home_goals, regular.away_goals) == (2, 0)
+        new_id, regular_id = new.id, regular.id
+    assert report.event_to_match["p1"] == new_id
+    # The same event seen again (rescheduled by 2 h) keeps its meeting.
+    again = FixtureReport()
+    match_events(engine, "B1", [event("p1", "Team 1", "Team 2", KICKOFF + timedelta(hours=2))],
+                 NOW, again)  # fmt: skip
+    assert again.created == [] and again.event_to_match["p1"] == new_id
+    # An event already started goes to the meeting with the closest kick-off.
+    started = FixtureReport()
+    match_events(engine, "B1", [event("r1", "Team 1", "Team 2", NOW - timedelta(days=9))],
+                 NOW, started)  # fmt: skip
+    assert started.event_to_match["r1"] == regular_id
+
+
 def test_sync_fixtures_uses_free_events_endpoint(tmp_path, engine):
     add_teams(engine)
     c, session = client(tmp_path, {"/events": [event("e1", "Team 1", "Team 2", KICKOFF)]})

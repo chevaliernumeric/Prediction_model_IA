@@ -31,6 +31,7 @@ import requests
 from sqlalchemy import Engine, func, insert, inspect, select
 from sqlalchemy.orm import Session
 
+from src.collect import meetings
 from src.collect.team_aliases import (
     DEFAULT_ALIASES_PATH,
     alias_map,
@@ -203,7 +204,9 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
     df = df.apply(lambda col: col.str.strip())
     parsed = ParsedFile()
     odds_columns, parsed.unknown_columns = classify_columns(df.columns)
-    seen_pairs: set[tuple[str, str]] = set()
+    # A pair met twice on the same day = a duplicated line. On different days it
+    # is a repeated meeting (play-offs, Scottish split), kept (22/12/2026).
+    seen_pairs: set[tuple[str, str, date]] = set()
 
     for index, record in enumerate(df.to_dict("records")):
         line = index + 2
@@ -220,11 +223,6 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
         if home == away:
             parsed.issues.append(RowIssue(line, "même équipe à domicile et à l'extérieur", home))
             continue
-        if (home, away) in seen_pairs:
-            parsed.issues.append(
-                RowIssue(line, "match en double dans le fichier", f"{home}-{away}")
-            )
-            continue
         if not record.get("Date") or not record.get("Time"):
             parsed.issues.append(
                 RowIssue(line, "date ou heure manquante", f"{record.get('Date', '')!r}")
@@ -235,6 +233,11 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
         except ValueError:
             parsed.issues.append(
                 RowIssue(line, "date ou heure illisible", f"{record['Date']} {record['Time']}")
+            )
+            continue
+        if (home, away, kickoff.date()) in seen_pairs:
+            parsed.issues.append(
+                RowIssue(line, "match en double dans le fichier", f"{home}-{away}")
             )
             continue
 
@@ -283,7 +286,7 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
                 number = None
             stats[key] = cast(number) if number is not None else None
 
-        seen_pairs.add((home, away))
+        seen_pairs.add((home, away, kickoff.date()))
         parsed.rows.append(
             ParsedRow(line, home, away, kickoff, home_goals, away_goals, tuple(prices), **stats)
         )
@@ -385,13 +388,10 @@ def load_parsed(
 ) -> LoadResult:
     """Upsert matches, odds and stats of one parsed file (idempotent)."""
     result = LoadResult()
-    existing = {
-        (m.home_team_id, m.away_team_id): m
-        for m in session.scalars(
-            select(Match).where(Match.league == league, Match.season == season)
-        )
-    }
-    loaded: list[tuple[ParsedRow, Match]] = []
+    existing: dict[tuple[int, int], list[Match]] = defaultdict(list)
+    for m in session.scalars(select(Match).where(Match.league == league, Match.season == season)):
+        existing[(m.home_team_id, m.away_team_id)].append(m)
+    by_pair: dict[tuple[int, int], list[ParsedRow]] = defaultdict(list)
     for row in parsed.rows:
         unknown = [name for name in (row.home, row.away) if name not in aliases]
         if unknown:
@@ -399,7 +399,19 @@ def load_parsed(
                 result.unknown_teams[name] += 1
             result.issues.append(RowIssue(row.line, "équipe non reconnue", ", ".join(unknown)))
             continue
-        key = (aliases[row.home], aliases[row.away])
+        by_pair[(aliases[row.home], aliases[row.away])].append(row)
+    # Repeated meetings of a pair (src/collect/meetings.py): each row goes to the
+    # meeting with the closest kick-off, else becomes the next meeting.
+    targets: dict[int, tuple[tuple[int, int], Match | None]] = {}
+    for key, rows in by_pair.items():
+        rows.sort(key=lambda r: r.kickoff_utc)
+        for row, match in zip(rows, meetings.assign([r.kickoff_utc for r in rows],
+                                                    existing[key]), strict=True):  # fmt: skip
+            targets[row.line] = (key, match)
+
+    loaded: list[tuple[ParsedRow, Match]] = []
+    for row in sorted((r for rows in by_pair.values() for r in rows), key=lambda r: r.line):
+        key, match = targets[row.line]
         status = "FINISHED" if row.home_goals is not None else "SCHEDULED"
         values = {
             "kickoff_utc": row.kickoff_utc,
@@ -407,13 +419,13 @@ def load_parsed(
             "away_goals": row.away_goals,
             "status": status,
         }
-        match = existing.get(key)
         if match is None:
             match = Match(
-                league=league, season=season, home_team_id=key[0], away_team_id=key[1], **values
-            )
+                league=league, season=season, home_team_id=key[0], away_team_id=key[1],
+                meeting=meetings.next_meeting(existing[key]), **values,
+            )  # fmt: skip
             session.add(match)
-            existing[key] = match
+            existing[key].append(match)
             result.matches_inserted += 1
         elif any(getattr(match, k) != v for k, v in values.items()):
             for k, v in values.items():

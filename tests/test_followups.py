@@ -233,6 +233,42 @@ def test_snapshot_markets_and_research_planning():
                     "close:E0:20261206T1500"}  # fmt: skip
 
 
+def test_light_leagues_snapshot_1x2_only_and_skip_h45():
+    # B1, N1, T1 (22/12/2026): pinnacle_gap leagues, 1X2 only, no H - 45 min, no forecast.
+    from src.models.forecasts import forecast_leagues
+
+    for league in ("B1", "N1", "T1"):
+        assert league in SETTINGS.gap_leagues and league in SETTINGS.light_leagues
+        assert league not in SETTINGS.model_leagues and league not in forecast_leagues(SETTINGS)
+        assert tasks.snapshot_markets(SETTINGS, league, "first") == ["h2h"]
+        assert tasks.snapshot_markets(SETTINGS, league, "later") == ["h2h"]
+    assert "E0" not in SETTINGS.light_leagues and "E0" in forecast_leagues(SETTINGS)
+    plan = {j.id for j in match_jobs(SETTINGS, [("B1", KICKOFF)])}
+    assert plan == {"first:B1:20261206", "late:B1:20261206T1500", "close:B1:20261206T1500"}
+
+
+def test_light_league_records_pinnacle_gap_1x2_bets(engine, tmp_path):
+    # Counted with the top 5 in gap-1x2 (user's choice, 22/12/2026).
+    add_teams(engine)
+    _match(engine, 1, KICKOFF, league="B1")
+    ev = event("e1", "Team 1", "Team 2", KICKOFF, books=[
+        book("pinnacle", 2.0, 3.6, 4.2, over=None, updated=T0),
+        book("onexbet", 2.15, 3.5, 4.0, over=None, updated=T0)])  # fmt: skip
+    with_names(ev)
+    c, session = client(tmp_path, {"/soccer_belgium_first_div/odds": [ev]}, clock=lambda: T0,
+                        cost=1)  # fmt: skip
+    ctx = tasks.Context(engine=engine, settings=SETTINGS, notifier=Recorder(),
+                        client_factory=lambda: c, now=lambda: T0, reports_dir=tmp_path,
+                        schedule=lambda *a: None)  # fmt: skip
+    ids = tasks.job_first(ctx, "B1", KICKOFF)
+    ((url, params),) = session.calls
+    assert params["markets"] == "h2h"  # light: 1X2 only, 1 credit
+    with session_scope(engine) as s:
+        bets = s.scalars(select(Bet)).all()
+    assert [b.id for b in bets] == ids and len(ids) == 1
+    assert bets[0].strategy == gap.STRATEGY and bets[0].market == "1X2"
+
+
 def test_research_league_records_gap_research_bets(engine, tmp_path):
     add_teams(engine)
     _match(engine, 1, KICKOFF, league="I2")

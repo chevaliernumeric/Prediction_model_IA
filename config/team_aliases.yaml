@@ -1541,7 +1541,7 @@ teams:
     country: Portugal
     aliases:
       football_data: [Sp Braga]
-      odds_api: [SC Braga]
+      odds_api: [SC Braga, Braga]  # "Braga" in the P1 events (22/12/2026)
   - name: Sp Lisbon
     country: Portugal
     aliases:
@@ -1652,6 +1652,7 @@ teams:
     country: Netherlands
     aliases:
       odds_api: ["Ajax"]
+      football_data: ["Ajax"]
   - name: "Mjällby AIF"
     country: Sweden
     aliases:
@@ -1660,6 +1661,7 @@ teams:
     country: Greece
     aliases:
       odds_api: ["Panathinaikos FC"]
+      football_data: ["Panathinaikos"]
   - name: "Universitatea Craiova"
     country: Romania
     aliases:
@@ -1680,6 +1682,7 @@ teams:
     country: Netherlands
     aliases:
       odds_api: ["FC Twente Enschede"]
+      football_data: ["Twente"]
   - name: "FC Kairat"
     country: Kazakhstan
     aliases:
@@ -1692,6 +1695,7 @@ teams:
     country: Belgium
     aliases:
       odds_api: ["Sint Truiden"]
+      football_data: ["St Truiden"]
   - name: "FC Midtjylland"
     country: Denmark
     aliases:
@@ -1732,6 +1736,7 @@ teams:
     country: Belgium
     aliases:
       odds_api: ["Gent"]
+      football_data: ["Gent"]
   - name: "SK Brann"
     country: Norway
     aliases:
@@ -1744,6 +1749,7 @@ teams:
     country: Scotland
     aliases:
       odds_api: ["Hearts"]
+      football_data: ["Hearts"]
   - name: "KF Egnatia"
     country: Albania
     aliases:
@@ -1756,3 +1762,520 @@ teams:
     country: Turkey
     aliases:
       odds_api: ["Trabzonspor"]
+      football_data: ["Trabzonspor"]
+  # --- Research leagues N1, B1, SC0, T1, G1, added 2026-12-22 from the
+  # HomeTeam/AwayTeam values of the football-data files 2019/20 to 2026/27
+  # (pinnacle_gap backtest). Clubs
+  # already listed for the Conference League (Ajax, Twente, Gent, Sint Truiden,
+  # Hearts, Panathinaikos, Trabzonspor) got their football_data name above.
+  # Names kept apart as football-data spells them, no merge guessed:
+  # Waasland-Beveren (to 2020/21) / Beveren (2026/27), Erzurum BB (2020/21) /
+  # Erzurumspor (2026/27).
+  # odds_api aliases of B1 and N1: added by hand on 2026-12-22 from /events (18 + 18
+  # teams, one-to-one with the 2026/27 football-data teams; Ajax, FC Twente Enschede,
+  # Gent, Sint Truiden already had theirs). T1: no event listed that day, none yet.
+  # Eredivisie (N1)
+  - name: "AZ Alkmaar"
+    country: Netherlands
+    aliases:
+      football_data: ["AZ Alkmaar"]
+      odds_api: ["AZ Alkmaar"]
+  - name: "Almere City"
+    country: Netherlands
+    aliases:
+      football_data: ["Almere City"]
+  - name: "Cambuur"
+    country: Netherlands
+    aliases:
+      football_data: ["Cambuur"]
+      odds_api: ["SC Cambuur"]
+  - name: "Den Haag"
+    country: Netherlands
+    aliases:
+      football_data: ["Den Haag"]
+      odds_api: ["ADO Den Haag"]
+  - name: "Excelsior"
+    country: Netherlands
+    aliases:
+      football_data: ["Excelsior"]
+      odds_api: ["Excelsior"]
+  - name: "FC Emmen"
+    country: Netherlands
+    aliases:
+      football_data: ["FC Emmen"]
+  - name: "Feyenoord"
+    country: Netherlands
+    aliases:
+      football_data: ["Feyenoord"]
+      odds_api: ["Feyenoord"]
+  - name: "For Sittard"
+    country: Netherlands
+    aliases:
+      football_data: ["For Sittard"]
+      odds_api: ["Fortuna Sittard"]
+  - name: "Go Ahead Eagles"
+    country: Netherlands
+    aliases:
+      football_data: ["Go Ahead Eagles"]
+      odds_api: ["Go Ahead Eagles"]
+  - name: "Groningen"
+    country: Netherlands
+    aliases:
+      football_data: ["Groningen"]
+      odds_api: ["Groningen"]
+  - name: "Heerenveen"
+    country: Netherlands
+    aliases:
+      football_data: ["Heerenveen"]
+      odds_api: ["Heerenveen"]
+  - name: "Heracles"
+    country: Netherlands
+    aliases:
+      football_data: ["Heracles"]
+  - name: "NAC Breda"
+    country: Netherlands
+    aliases:
+      football_data: ["NAC Breda"]
+  - name: "Nijmegen"
+    country: Netherlands
+    aliases:
+      football_data: ["Nijmegen"]
+      odds_api: ["NEC Nijmegen"]
+  - name: "PSV Eindhoven"
+    country: Netherlands
+    aliases:
+      football_data: ["PSV Eindhoven"]
+      odds_api: ["PSV Eindhoven"]
+  - name: "Sparta Rotterdam"
+    country: Netherlands
+    aliases:
+      football_data: ["Sparta Rotterdam"]
+      odds_api: ["Sparta Rotterdam"]
+  - name: "Telstar"
+    country: Netherlands
+    aliases:
+      football_data: ["Telstar"]
+      odds_api: ["SC Telstar"]
+  - name: "Utrecht"
+    country: Netherlands
+    aliases:
+      football_data: ["Utrecht"]
+      odds_api: ["FC Utrecht"]
+  - name: "VVV Venlo"
+    country: Netherlands
+    aliases:
+      football_data: ["VVV Venlo"]
+  - name: "Vitesse"
+    country: Netherlands
+    aliases:
+      football_data: ["Vitesse"]
+  - name: "Volendam"
+    country: Netherlands
+    aliases:
+      football_data: ["Volendam"]
+  - name: "Waalwijk"
+    country: Netherlands
+    aliases:
+      football_data: ["Waalwijk"]
+  - name: "Willem II"
+    country: Netherlands
+    aliases:
+      football_data: ["Willem II"]
+      odds_api: ["Willem II"]
+  - name: "Zwolle"
+    country: Netherlands
+    aliases:
+      football_data: ["Zwolle"]
+      odds_api: ["FC Zwolle"]
+  # Pro League (B1)
+  - name: "Anderlecht"
+    country: Belgium
+    aliases:
+      football_data: ["Anderlecht"]
+      odds_api: ["Anderlecht"]
+  - name: "Antwerp"
+    country: Belgium
+    aliases:
+      football_data: ["Antwerp"]
+      odds_api: ["Royal Antwerp"]
+  - name: "Beerschot VA"
+    country: Belgium
+    aliases:
+      football_data: ["Beerschot VA"]
+  - name: "Beveren"
+    country: Belgium
+    aliases:
+      football_data: ["Beveren"]
+      odds_api: ["SK Beveren"]
+  - name: "Cercle Brugge"
+    country: Belgium
+    aliases:
+      football_data: ["Cercle Brugge"]
+      odds_api: ["Cercle Brugge KSV"]
+  - name: "Charleroi"
+    country: Belgium
+    aliases:
+      football_data: ["Charleroi"]
+      odds_api: ["Charleroi"]
+  - name: "Club Brugge"
+    country: Belgium
+    aliases:
+      football_data: ["Club Brugge"]
+      odds_api: ["Club Brugge"]
+  - name: "Dender"
+    country: Belgium
+    aliases:
+      football_data: ["Dender"]
+  - name: "Eupen"
+    country: Belgium
+    aliases:
+      football_data: ["Eupen"]
+  - name: "Genk"
+    country: Belgium
+    aliases:
+      football_data: ["Genk"]
+      odds_api: ["Genk"]
+  - name: "Kortrijk"
+    country: Belgium
+    aliases:
+      football_data: ["Kortrijk"]
+      odds_api: ["KV Kortrijk"]
+  - name: "Lommel SK"
+    country: Belgium
+    aliases:
+      football_data: ["Lommel SK"]
+      odds_api: ["Lommel SK"]
+  - name: "Mechelen"
+    country: Belgium
+    aliases:
+      football_data: ["Mechelen"]
+      odds_api: ["KV Mechelen"]
+  - name: "Mouscron"
+    country: Belgium
+    aliases:
+      football_data: ["Mouscron"]
+  - name: "Oostende"
+    country: Belgium
+    aliases:
+      football_data: ["Oostende"]
+  - name: "Oud-Heverlee Leuven"
+    country: Belgium
+    aliases:
+      football_data: ["Oud-Heverlee Leuven"]
+      odds_api: ["Leuven"]
+  - name: "RAAL La Louviere"
+    country: Belgium
+    aliases:
+      football_data: ["RAAL La Louviere"]
+      odds_api: ["RAAL La Louvière"]
+  - name: "RWD Molenbeek"
+    country: Belgium
+    aliases:
+      football_data: ["RWD Molenbeek"]
+  - name: "Seraing"
+    country: Belgium
+    aliases:
+      football_data: ["Seraing"]
+  - name: "St. Gilloise"
+    country: Belgium
+    aliases:
+      football_data: ["St. Gilloise"]
+      odds_api: ["Union Saint-Gilloise"]
+  - name: "Standard"
+    country: Belgium
+    aliases:
+      football_data: ["Standard"]
+      odds_api: ["Standard Liege"]
+  - name: "Waasland-Beveren"
+    country: Belgium
+    aliases:
+      football_data: ["Waasland-Beveren"]
+  - name: "Waregem"
+    country: Belgium
+    aliases:
+      football_data: ["Waregem"]
+      odds_api: ["SV Zulte-Waregem"]
+  - name: "Westerlo"
+    country: Belgium
+    aliases:
+      football_data: ["Westerlo"]
+      odds_api: ["Westerlo"]
+  # Premiership (SC0)
+  - name: "Aberdeen"
+    country: Scotland
+    aliases:
+      football_data: ["Aberdeen"]
+  - name: "Celtic"
+    country: Scotland
+    aliases:
+      football_data: ["Celtic"]
+  - name: "Dundee"
+    country: Scotland
+    aliases:
+      football_data: ["Dundee"]
+  - name: "Dundee United"
+    country: Scotland
+    aliases:
+      football_data: ["Dundee United"]
+  - name: "Falkirk"
+    country: Scotland
+    aliases:
+      football_data: ["Falkirk"]
+  - name: "Hamilton"
+    country: Scotland
+    aliases:
+      football_data: ["Hamilton"]
+  - name: "Hibernian"
+    country: Scotland
+    aliases:
+      football_data: ["Hibernian"]
+  - name: "Kilmarnock"
+    country: Scotland
+    aliases:
+      football_data: ["Kilmarnock"]
+  - name: "Livingston"
+    country: Scotland
+    aliases:
+      football_data: ["Livingston"]
+  - name: "Motherwell"
+    country: Scotland
+    aliases:
+      football_data: ["Motherwell"]
+  - name: "Rangers"
+    country: Scotland
+    aliases:
+      football_data: ["Rangers"]
+  - name: "Ross County"
+    country: Scotland
+    aliases:
+      football_data: ["Ross County"]
+  - name: "St Johnstone"
+    country: Scotland
+    aliases:
+      football_data: ["St Johnstone"]
+  - name: "St Mirren"
+    country: Scotland
+    aliases:
+      football_data: ["St Mirren"]
+  # Süper Lig (T1)
+  - name: "Ad. Demirspor"
+    country: Turkey
+    aliases:
+      football_data: ["Ad. Demirspor"]
+  - name: "Alanyaspor"
+    country: Turkey
+    aliases:
+      football_data: ["Alanyaspor"]
+  - name: "Altay"
+    country: Turkey
+    aliases:
+      football_data: ["Altay"]
+  - name: "Amedspor"
+    country: Turkey
+    aliases:
+      football_data: ["Amedspor"]
+  - name: "Ankaragucu"
+    country: Turkey
+    aliases:
+      football_data: ["Ankaragucu"]
+  - name: "Antalyaspor"
+    country: Turkey
+    aliases:
+      football_data: ["Antalyaspor"]
+  - name: "Besiktas"
+    country: Turkey
+    aliases:
+      football_data: ["Besiktas"]
+  - name: "Bodrumspor"
+    country: Turkey
+    aliases:
+      football_data: ["Bodrumspor"]
+  - name: "Buyuksehyr"
+    country: Turkey
+    aliases:
+      football_data: ["Buyuksehyr"]
+  - name: "Corum"
+    country: Turkey
+    aliases:
+      football_data: ["Corum"]
+  - name: "Denizlispor"
+    country: Turkey
+    aliases:
+      football_data: ["Denizlispor"]
+  - name: "Erzurum BB"
+    country: Turkey
+    aliases:
+      football_data: ["Erzurum BB"]
+  - name: "Erzurumspor"
+    country: Turkey
+    aliases:
+      football_data: ["Erzurumspor"]
+  - name: "Eyupspor"
+    country: Turkey
+    aliases:
+      football_data: ["Eyupspor"]
+  - name: "Fenerbahce"
+    country: Turkey
+    aliases:
+      football_data: ["Fenerbahce"]
+  - name: "Galatasaray"
+    country: Turkey
+    aliases:
+      football_data: ["Galatasaray"]
+  - name: "Gaziantep"
+    country: Turkey
+    aliases:
+      football_data: ["Gaziantep"]
+  - name: "Genclerbirligi"
+    country: Turkey
+    aliases:
+      football_data: ["Genclerbirligi"]
+  - name: "Giresunspor"
+    country: Turkey
+    aliases:
+      football_data: ["Giresunspor"]
+  - name: "Goztep"
+    country: Turkey
+    aliases:
+      football_data: ["Goztep"]
+  - name: "Hatayspor"
+    country: Turkey
+    aliases:
+      football_data: ["Hatayspor"]
+  - name: "Istanbulspor"
+    country: Turkey
+    aliases:
+      football_data: ["Istanbulspor"]
+  - name: "Karagumruk"
+    country: Turkey
+    aliases:
+      football_data: ["Karagumruk"]
+  - name: "Kasimpasa"
+    country: Turkey
+    aliases:
+      football_data: ["Kasimpasa"]
+  - name: "Kayserispor"
+    country: Turkey
+    aliases:
+      football_data: ["Kayserispor"]
+  - name: "Kocaelispor"
+    country: Turkey
+    aliases:
+      football_data: ["Kocaelispor"]
+  - name: "Konyaspor"
+    country: Turkey
+    aliases:
+      football_data: ["Konyaspor"]
+  - name: "Pendikspor"
+    country: Turkey
+    aliases:
+      football_data: ["Pendikspor"]
+  - name: "Rizespor"
+    country: Turkey
+    aliases:
+      football_data: ["Rizespor"]
+  - name: "Samsunspor"
+    country: Turkey
+    aliases:
+      football_data: ["Samsunspor"]
+  - name: "Sivasspor"
+    country: Turkey
+    aliases:
+      football_data: ["Sivasspor"]
+  - name: "Umraniyespor"
+    country: Turkey
+    aliases:
+      football_data: ["Umraniyespor"]
+  - name: "Yeni Malatyaspor"
+    country: Turkey
+    aliases:
+      football_data: ["Yeni Malatyaspor"]
+  # Super League (G1)
+  - name: "AEK"
+    country: Greece
+    aliases:
+      football_data: ["AEK"]
+  - name: "Apollon"
+    country: Greece
+    aliases:
+      football_data: ["Apollon"]
+  - name: "Aris"
+    country: Greece
+    aliases:
+      football_data: ["Aris"]
+  - name: "Asteras Tripolis"
+    country: Greece
+    aliases:
+      football_data: ["Asteras Tripolis"]
+  - name: "Athens Kallithea"
+    country: Greece
+    aliases:
+      football_data: ["Athens Kallithea"]
+  - name: "Atromitos"
+    country: Greece
+    aliases:
+      football_data: ["Atromitos"]
+  - name: "Giannina"
+    country: Greece
+    aliases:
+      football_data: ["Giannina"]
+  - name: "Ionikos"
+    country: Greece
+    aliases:
+      football_data: ["Ionikos"]
+  - name: "Iraklis"
+    country: Greece
+    aliases:
+      football_data: ["Iraklis"]
+  - name: "Kalamata"
+    country: Greece
+    aliases:
+      football_data: ["Kalamata"]
+  - name: "Kifisia"
+    country: Greece
+    aliases:
+      football_data: ["Kifisia"]
+  - name: "Lamia"
+    country: Greece
+    aliases:
+      football_data: ["Lamia"]
+  - name: "Larisa"
+    country: Greece
+    aliases:
+      football_data: ["Larisa"]
+  - name: "Levadeiakos"
+    country: Greece
+    aliases:
+      football_data: ["Levadeiakos"]
+  - name: "OFI Crete"
+    country: Greece
+    aliases:
+      football_data: ["OFI Crete"]
+  - name: "Olympiakos"
+    country: Greece
+    aliases:
+      football_data: ["Olympiakos"]
+  - name: "PAOK"
+    country: Greece
+    aliases:
+      football_data: ["PAOK"]
+  - name: "Panetolikos"
+    country: Greece
+    aliases:
+      football_data: ["Panetolikos"]
+  - name: "Panionios"
+    country: Greece
+    aliases:
+      football_data: ["Panionios"]
+  - name: "Panserraikos"
+    country: Greece
+    aliases:
+      football_data: ["Panserraikos"]
+  - name: "Volos NFC"
+    country: Greece
+    aliases:
+      football_data: ["Volos NFC"]
+  - name: "Xanthi"
+    country: Greece
+    aliases:
+      football_data: ["Xanthi"]

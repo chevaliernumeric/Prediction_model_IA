@@ -91,6 +91,40 @@ leagues:
     country: France
     odds_api_sport_key: soccer_france_ligue_two
     live: false
+  # Leagues added 22/12/2026 for the pinnacle_gap backtest (src.backtest.
+  # pinnacle_gap --leagues N1 B1 SC0 T1 G1, criteria fixed before the results).
+  # B1, N1, T1 (candidates, confirmed on the complete data with the repeated
+  # meetings): pinnacle_gap paper bets, light = 1X2 only, first + late
+  # snapshots, no forecasts; bets counted in gap-1x2 (user's choice, 22/12/2026).
+  # SC0 and G1: history only (live: false, no credits).
+  N1:
+    name: Eredivisie
+    country: Netherlands
+    odds_api_sport_key: soccer_netherlands_eredivisie
+    live_mode: gap
+    light: true
+  B1:
+    name: Pro League
+    country: Belgium
+    odds_api_sport_key: soccer_belgium_first_div
+    live_mode: gap
+    light: true
+  SC0:
+    name: Premiership
+    country: Scotland
+    odds_api_sport_key: soccer_spl
+    live: false
+  T1:
+    name: Süper Lig
+    country: Turkey
+    odds_api_sport_key: soccer_turkey_super_league
+    live_mode: gap
+    light: true
+  G1:
+    name: Super League
+    country: Greece
+    odds_api_sport_key: soccer_greece_super_league
+    live: false
 
 history:
   # Number of complete seasons to load, plus the current one. A season starts

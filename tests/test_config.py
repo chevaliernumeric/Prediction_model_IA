@@ -59,16 +59,25 @@ def test_project_settings_file_is_valid():
     assert settings.timezone.key == "Africa/Dakar"
     assert set(settings.leagues) == {
         "E0", "F1", "D1", "I1", "SP1", "E1", "E2", "E3", "D2", "I2", "SP2", "F2", "P1", "SA",
-        "UECL",
+        "UECL", "N1", "B1", "SC0", "T1", "G1",
     }  # fmt: skip
-    assert settings.live_leagues == ["D1", "E0", "F1", "I1", "I2", "P1", "SA", "SP1", "UECL"]
+    # Added 22/12/2026: SC0 and G1 history and backtests only; B1, N1, T1 live
+    # pinnacle_gap leagues, 1X2 only (light).
+    assert {"N1", "B1", "SC0", "T1", "G1"} <= set(settings.history_leagues)
+    assert not {"SC0", "G1"} & set(settings.live_leagues)
+    assert settings.live_leagues == [
+        "B1", "D1", "E0", "F1", "I1", "I2", "N1", "P1", "SA", "SP1", "T1", "UECL",
+    ]  # fmt: skip
     top5 = ["D1", "E0", "F1", "I1", "SP1"]
+    light = ["B1", "N1", "T1"]
     # P1: pinnacle_gap backtest not passed (07/12/2026); SA: no history at all.
-    assert settings.model_leagues == top5 and settings.gap_leagues == top5
+    assert settings.model_leagues == top5
+    assert settings.gap_leagues == sorted(top5 + light)
     # Serie B: research mode (gap_research), no minimum prices (07/12/2026).
     assert settings.research_leagues == ["I2"]
-    assert settings.snapshot_leagues == sorted(top5 + ["I2"])
-    assert settings.minimums_leagues == ["D1", "E0", "F1", "I1", "P1", "SA", "SP1"]
+    assert settings.light_leagues == sorted(light + ["I2"])
+    assert settings.snapshot_leagues == sorted(top5 + light + ["I2"])
+    assert settings.minimums_leagues == sorted(top5 + light + ["P1", "SA"])
     # Conference League: forecasts from the odds only, no bet (17/12/2026).
     assert settings.forecast_only_leagues == ["UECL"]
     assert "UECL" not in settings.history_leagues
@@ -115,6 +124,20 @@ def test_league_modes():
     raw["leagues"]["SA"]["live_mode"] = "full"  # the model needs history
     with pytest.raises(ConfigError):
         parse_settings(raw)
+
+
+def test_light_league_needs_gap_mode():
+    raw = copy.deepcopy(VALID_RAW)
+    spec = {"country": "X", "odds_api_sport_key": "k"}
+    raw["leagues"]["B1"] = {**spec, "name": "B", "live_mode": "gap", "light": True}
+    s = parse_settings(raw)
+    assert s.gap_leagues == ["B1", "E0"] and s.light_leagues == ["B1"]
+    assert s.leagues["E0"].light is False
+    for bad in ({"live_mode": "full"}, {"light": "oui"}):
+        broken = copy.deepcopy(raw)
+        broken["leagues"]["B1"] |= bad
+        with pytest.raises(ConfigError):
+            parse_settings(broken)
 
 
 def test_database_url_env_override(monkeypatch):

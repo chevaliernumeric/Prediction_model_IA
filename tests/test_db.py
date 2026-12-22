@@ -32,7 +32,7 @@ EXPECTED_COLUMNS = {
     "team_aliases": {"id", "source", "alias", "team_id"},
     "matches": {
         "id", "league", "season", "kickoff_utc", "home_team_id", "away_team_id",
-        "home_goals", "away_goals", "status",
+        "meeting", "home_goals", "away_goals", "status",
     },
     "odds": {
         "id", "match_id", "source", "bookmaker", "market", "selection", "price",
@@ -139,7 +139,7 @@ def test_all_tables_and_columns_exist(engine):
     ("table", "columns"),
     [
         ("team_aliases", ["source", "alias"]),
-        ("matches", ["league", "season", "home_team_id", "away_team_id"]),
+        ("matches", ["league", "season", "home_team_id", "away_team_id", "meeting"]),
         ("predictions", ["match_id", "model_version", "computed_at"]),
         ("bets", ["match_id", "market", "selection", "strategy"]),
     ],

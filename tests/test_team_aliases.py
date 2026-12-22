@@ -25,8 +25,9 @@ def engine():
 
 def test_project_aliases_file_is_valid():
     specs = load_team_specs()
-    # E0 + F1 (59), D1, I1, SP1 (90), lower divisions (167), P1 (29), SA (18), UECL (30)
-    assert len(specs) == 393
+    # E0 + F1 (59), D1, I1, SP1 (90), lower divisions (167), P1 (29), SA (18), UECL (30),
+    # research leagues N1, B1, SC0, T1, G1 (117 new, 7 already listed for the UECL)
+    assert len(specs) == 510
     by_name = {s.name: s for s in specs}
     assert by_name["Nott'm Forest"].aliases == {
         "football_data": ("Nott'm Forest",),
@@ -59,10 +60,11 @@ def test_sync_is_idempotent(engine):
         first = sync_team_aliases(s, specs)
     with session_scope(engine) as s:
         second = sync_team_aliases(s, specs)
-        assert s.scalar(select(func.count(Team.id))) == 393
-        # 345 football_data + 181 odds_api (31 UECL clubs added on 17/12/2026)
-        assert s.scalar(select(func.count(TeamAlias.id))) == 526
-    assert (first.teams_created, first.aliases_created) == (393, 526)
+        assert s.scalar(select(func.count(Team.id))) == 510
+        # 469 football_data (124 for the leagues added on 22/12/2026) + 214 odds_api
+        # (31 UECL clubs added on 17/12/2026, 32 B1 and N1 teams and Braga on 22/12/2026)
+        assert s.scalar(select(func.count(TeamAlias.id))) == 683
+    assert (first.teams_created, first.aliases_created) == (510, 683)
     assert (second.teams_created, second.aliases_created) == (0, 0)
 
 

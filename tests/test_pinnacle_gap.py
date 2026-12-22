@@ -13,6 +13,8 @@ from src.backtest.pinnacle_gap import (
     Verdict,
     bootstrap_mean,
     candidates,
+    per_league,
+    per_league_lines,
     seasons_to_test,
     select_bets,
     verdict,
@@ -116,3 +118,28 @@ def test_verdict_and_bootstrap():
     assert np.isnan(low) and np.isnan(high)
     few = Verdict(100, 0.05, 0.01, 0.09, 6, 6, 0.0, -0.1, 0.1)
     assert not few.passed  # fewer than 300 bets
+
+
+def test_per_league_interval_at_99_percent():
+    rng = np.random.default_rng(1)
+    n = 300
+    bets = pd.DataFrame(
+        {
+            "match_id": np.arange(2 * n),
+            "league": ["N1"] * n + ["SC0"] * n,
+            "season": np.tile(np.repeat(["2022-2023", "2023-2024"], n // 2), 2),
+            "clv": np.r_[rng.normal(0.04, 0.05, n), rng.normal(0.0, 0.05, n)],
+            "ref_clv": np.r_[rng.normal(0.03, 0.05, n), [np.nan] * n],
+        }
+    )
+    table = per_league(bets, n_boot=500).set_index("league")
+    assert table.loc["N1", "candidate"] and not table.loc["SC0", "candidate"]
+    n1 = table.loc["N1"]
+    wide = bootstrap_mean(bets[bets.league == "N1"], "clv", 500, level=0.99)
+    assert (n1.ci_low, n1.ci_high) == pytest.approx(wide)
+    narrow = bootstrap_mean(bets[bets.league == "N1"], "clv", 500, level=0.95)
+    assert n1.ci_low < narrow[0] and n1.ci_high > narrow[1]  # 99 %, wider than 95 %
+    assert table.loc["SC0", "ref_n"] == 0 and np.isnan(table.loc["SC0", "ref_clv"])
+    lines = per_league_lines(bets, n_boot=500)
+    assert "IC 99 %" in lines[0]
+    assert "CANDIDAT" in lines[1] and "non retenu" in lines[2]
