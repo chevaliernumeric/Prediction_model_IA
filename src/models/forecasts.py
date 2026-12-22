@@ -89,8 +89,10 @@ class ForecastRun:
 
 
 def forecast_leagues(settings) -> list[str]:
-    """Live leagues with a football-data history (a model can be fitted)."""
-    return [c for c in settings.live_leagues if settings.leagues[c].football_data]
+    """Live leagues with a football-data history (a model can be fitted), except
+    the light ones (1X2 paper bets only, no forecast: plan of 22/12/2026)."""
+    return [c for c in settings.live_leagues
+            if settings.leagues[c].football_data and not settings.leagues[c].light]  # fmt: skip
 
 
 def params_from_settings(settings) -> Callable[[str], DixonColesParams]:

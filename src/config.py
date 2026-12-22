@@ -33,6 +33,10 @@ class League:
     football_data: bool = True
     # What the live tasks do for this league (see LIVE_MODES).
     live_mode: str = "full"
+    # True (live_mode gap only): 1X2 only at every snapshot (live.snapshots.
+    # research_markets, the 7 h one included), no H - 45 min snapshot, no goal
+    # forecasts. Added 22/12/2026 for B1, N1, T1 (backtest: no edge on +/-2,5).
+    light: bool = False
 
 
 # full = model + pinnacle_gap paper bets + minimum prices; gap = pinnacle_gap
@@ -115,6 +119,13 @@ class Settings:
         """Live leagues with pinnacle_gap paper bets (pre-match, closing and
         settlement tasks). The others only get the 7 h minimum prices."""
         return [c for c in self.live_leagues if self.leagues[c].live_mode in ("full", "gap")]
+
+    @property
+    def light_leagues(self) -> list[str]:
+        """Live leagues with 1X2-only snapshots (research leagues and light: true):
+        no +/-2,5, no H - 45 min snapshot."""
+        return [c for c in self.live_leagues
+                if self.leagues[c].light or self.leagues[c].live_mode == "research"]  # fmt: skip
 
     @property
     def research_leagues(self) -> list[str]:
@@ -228,11 +239,12 @@ def parse_settings(raw: dict[str, Any]) -> Settings:
             live=spec.get("live", True),
             football_data=spec.get("football_data", True),
             live_mode=spec.get("live_mode", "full"),
+            light=spec.get("light", False),
         )
         for code, spec in raw_leagues.items()
     }
     for league in leagues.values():
-        for flag in ("live", "football_data"):
+        for flag in ("live", "football_data", "light"):
             if not isinstance(getattr(league, flag), bool):
                 raise ConfigError(f"leagues.{league.code}.{flag} must be true or false")
         if league.live_mode not in LIVE_MODES:
@@ -242,6 +254,8 @@ def parse_settings(raw: dict[str, Any]) -> Settings:
         if league.live_mode == "research" and not league.football_data:
             raise ConfigError(f"leagues.{league.code}: research needs football-data closing "
                               "prices and results")  # fmt: skip
+        if league.light and league.live_mode != "gap":
+            raise ConfigError(f"leagues.{league.code}.light needs live_mode gap")
 
     complete_seasons = _require(_require(raw, "history", ""), "complete_seasons", "history.")
     if isinstance(complete_seasons, bool) or not isinstance(complete_seasons, int):

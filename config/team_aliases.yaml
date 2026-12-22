@@ -1541,7 +1541,7 @@ teams:
     country: Portugal
     aliases:
       football_data: [Sp Braga]
-      odds_api: [SC Braga]
+      odds_api: [SC Braga, Braga]  # "Braga" in the P1 events (22/12/2026)
   - name: Sp Lisbon
     country: Portugal
     aliases:
@@ -1765,17 +1765,21 @@ teams:
       football_data: ["Trabzonspor"]
   # --- Research leagues N1, B1, SC0, T1, G1, added 2026-12-22 from the
   # HomeTeam/AwayTeam values of the football-data files 2019/20 to 2026/27
-  # (pinnacle_gap backtest only, no live use, no odds_api alias yet). Clubs
+  # (pinnacle_gap backtest). Clubs
   # already listed for the Conference League (Ajax, Twente, Gent, Sint Truiden,
   # Hearts, Panathinaikos, Trabzonspor) got their football_data name above.
   # Names kept apart as football-data spells them, no merge guessed:
   # Waasland-Beveren (to 2020/21) / Beveren (2026/27), Erzurum BB (2020/21) /
   # Erzurumspor (2026/27).
+  # odds_api aliases of B1 and N1: added by hand on 2026-12-22 from /events (18 + 18
+  # teams, one-to-one with the 2026/27 football-data teams; Ajax, FC Twente Enschede,
+  # Gent, Sint Truiden already had theirs). T1: no event listed that day, none yet.
   # Eredivisie (N1)
   - name: "AZ Alkmaar"
     country: Netherlands
     aliases:
       football_data: ["AZ Alkmaar"]
+      odds_api: ["AZ Alkmaar"]
   - name: "Almere City"
     country: Netherlands
     aliases:
@@ -1784,14 +1788,17 @@ teams:
     country: Netherlands
     aliases:
       football_data: ["Cambuur"]
+      odds_api: ["SC Cambuur"]
   - name: "Den Haag"
     country: Netherlands
     aliases:
       football_data: ["Den Haag"]
+      odds_api: ["ADO Den Haag"]
   - name: "Excelsior"
     country: Netherlands
     aliases:
       football_data: ["Excelsior"]
+      odds_api: ["Excelsior"]
   - name: "FC Emmen"
     country: Netherlands
     aliases:
@@ -1800,22 +1807,27 @@ teams:
     country: Netherlands
     aliases:
       football_data: ["Feyenoord"]
+      odds_api: ["Feyenoord"]
   - name: "For Sittard"
     country: Netherlands
     aliases:
       football_data: ["For Sittard"]
+      odds_api: ["Fortuna Sittard"]
   - name: "Go Ahead Eagles"
     country: Netherlands
     aliases:
       football_data: ["Go Ahead Eagles"]
+      odds_api: ["Go Ahead Eagles"]
   - name: "Groningen"
     country: Netherlands
     aliases:
       football_data: ["Groningen"]
+      odds_api: ["Groningen"]
   - name: "Heerenveen"
     country: Netherlands
     aliases:
       football_data: ["Heerenveen"]
+      odds_api: ["Heerenveen"]
   - name: "Heracles"
     country: Netherlands
     aliases:
@@ -1828,22 +1840,27 @@ teams:
     country: Netherlands
     aliases:
       football_data: ["Nijmegen"]
+      odds_api: ["NEC Nijmegen"]
   - name: "PSV Eindhoven"
     country: Netherlands
     aliases:
       football_data: ["PSV Eindhoven"]
+      odds_api: ["PSV Eindhoven"]
   - name: "Sparta Rotterdam"
     country: Netherlands
     aliases:
       football_data: ["Sparta Rotterdam"]
+      odds_api: ["Sparta Rotterdam"]
   - name: "Telstar"
     country: Netherlands
     aliases:
       football_data: ["Telstar"]
+      odds_api: ["SC Telstar"]
   - name: "Utrecht"
     country: Netherlands
     aliases:
       football_data: ["Utrecht"]
+      odds_api: ["FC Utrecht"]
   - name: "VVV Venlo"
     country: Netherlands
     aliases:
@@ -1864,19 +1881,23 @@ teams:
     country: Netherlands
     aliases:
       football_data: ["Willem II"]
+      odds_api: ["Willem II"]
   - name: "Zwolle"
     country: Netherlands
     aliases:
       football_data: ["Zwolle"]
+      odds_api: ["FC Zwolle"]
   # Pro League (B1)
   - name: "Anderlecht"
     country: Belgium
     aliases:
       football_data: ["Anderlecht"]
+      odds_api: ["Anderlecht"]
   - name: "Antwerp"
     country: Belgium
     aliases:
       football_data: ["Antwerp"]
+      odds_api: ["Royal Antwerp"]
   - name: "Beerschot VA"
     country: Belgium
     aliases:
@@ -1885,18 +1906,22 @@ teams:
     country: Belgium
     aliases:
       football_data: ["Beveren"]
+      odds_api: ["SK Beveren"]
   - name: "Cercle Brugge"
     country: Belgium
     aliases:
       football_data: ["Cercle Brugge"]
+      odds_api: ["Cercle Brugge KSV"]
   - name: "Charleroi"
     country: Belgium
     aliases:
       football_data: ["Charleroi"]
+      odds_api: ["Charleroi"]
   - name: "Club Brugge"
     country: Belgium
     aliases:
       football_data: ["Club Brugge"]
+      odds_api: ["Club Brugge"]
   - name: "Dender"
     country: Belgium
     aliases:
@@ -1909,18 +1934,22 @@ teams:
     country: Belgium
     aliases:
       football_data: ["Genk"]
+      odds_api: ["Genk"]
   - name: "Kortrijk"
     country: Belgium
     aliases:
       football_data: ["Kortrijk"]
+      odds_api: ["KV Kortrijk"]
   - name: "Lommel SK"
     country: Belgium
     aliases:
       football_data: ["Lommel SK"]
+      odds_api: ["Lommel SK"]
   - name: "Mechelen"
     country: Belgium
     aliases:
       football_data: ["Mechelen"]
+      odds_api: ["KV Mechelen"]
   - name: "Mouscron"
     country: Belgium
     aliases:
@@ -1933,10 +1962,12 @@ teams:
     country: Belgium
     aliases:
       football_data: ["Oud-Heverlee Leuven"]
+      odds_api: ["Leuven"]
   - name: "RAAL La Louviere"
     country: Belgium
     aliases:
       football_data: ["RAAL La Louviere"]
+      odds_api: ["RAAL La Louvière"]
   - name: "RWD Molenbeek"
     country: Belgium
     aliases:
@@ -1949,10 +1980,12 @@ teams:
     country: Belgium
     aliases:
       football_data: ["St. Gilloise"]
+      odds_api: ["Union Saint-Gilloise"]
   - name: "Standard"
     country: Belgium
     aliases:
       football_data: ["Standard"]
+      odds_api: ["Standard Liege"]
   - name: "Waasland-Beveren"
     country: Belgium
     aliases:
@@ -1961,10 +1994,12 @@ teams:
     country: Belgium
     aliases:
       football_data: ["Waregem"]
+      odds_api: ["SV Zulte-Waregem"]
   - name: "Westerlo"
     country: Belgium
     aliases:
       football_data: ["Westerlo"]
+      odds_api: ["Westerlo"]
   # Premiership (SC0)
   - name: "Aberdeen"
     country: Scotland

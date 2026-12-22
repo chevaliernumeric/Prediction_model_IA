@@ -61,10 +61,10 @@ def test_sync_is_idempotent(engine):
     with session_scope(engine) as s:
         second = sync_team_aliases(s, specs)
         assert s.scalar(select(func.count(Team.id))) == 510
-        # 469 football_data (124 for the research leagues, 22/12/2026) + 181 odds_api
-        # (31 UECL clubs added on 17/12/2026)
-        assert s.scalar(select(func.count(TeamAlias.id))) == 650
-    assert (first.teams_created, first.aliases_created) == (510, 650)
+        # 469 football_data (124 for the leagues added on 22/12/2026) + 214 odds_api
+        # (31 UECL clubs added on 17/12/2026, 32 B1 and N1 teams and Braga on 22/12/2026)
+        assert s.scalar(select(func.count(TeamAlias.id))) == 683
+    assert (first.teams_created, first.aliases_created) == (510, 683)
     assert (second.teams_created, second.aliases_created) == (0, 0)
 
 

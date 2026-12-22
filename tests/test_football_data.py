@@ -234,6 +234,60 @@ def test_changed_price_is_updated_not_duplicated(engine, tmp_path):
     assert 9.99 in prices
 
 
+def _repeated_file(tmp_path, dates):
+    """The Fulham-Arsenal line of the sample, once per date (repeated meetings)."""
+    lines = E0_2021.read_text(encoding="utf-8-sig").splitlines()
+    out = [lines[0]]
+    for day in dates:
+        fields = lines[1].split(",")
+        fields[1] = day
+        out.append(",".join(fields))
+    path = tmp_path / f"E0_{len(dates)}.csv"
+    path.write_text("\n".join(out), encoding="utf-8")
+    return path
+
+
+def test_repeated_meetings_are_kept_and_numbered(engine, tmp_path):
+    # Same pair on two days = two meetings; twice the same day = a duplicated line.
+    path = _repeated_file(tmp_path, ["12/09/2020", "20/12/2020", "20/12/2020"])
+    parsed = parse_csv(path, "E0", LONDON)
+    assert len(parsed.rows) == 2
+    assert [(i.line, i.reason) for i in parsed.issues] == [(4, "match en double dans le fichier")]
+    result = _load(engine, path)
+    assert result.matches_inserted == 2
+    with session_scope(engine) as s:
+        rows = s.execute(select(Match.meeting, Match.kickoff_utc).order_by(Match.meeting)).all()
+    assert [(m, k.date()) for m, k in rows] == [(1, date(2020, 9, 12)), (2, date(2020, 12, 20))]
+    # Reloaded with a third meeting: the first two are found again, not duplicated.
+    third = _repeated_file(tmp_path, ["12/09/2020", "20/12/2020", "07/03/2021"])
+    again = _load(engine, third)
+    assert (again.matches_inserted, again.matches_updated) == (1, 0)
+    with session_scope(engine) as s:
+        assert s.scalars(select(Match.meeting).order_by(Match.meeting)).all() == [1, 2, 3]
+
+
+def test_row_goes_to_the_live_meeting_with_the_closest_kickoff(engine, tmp_path):
+    # A meeting created from The Odds API (SCHEDULED) gets the football-data
+    # result of the same game, not the first meeting's.
+    _load(engine, _repeated_file(tmp_path, ["12/09/2020"]))
+    with session_scope(engine) as s:
+        first = s.scalars(select(Match)).one()
+        live = Match(
+            league="E0", season="2020-2021", home_team_id=first.home_team_id,
+            away_team_id=first.away_team_id, meeting=2, status="SCHEDULED",
+            kickoff_utc=datetime(2020, 12, 20, 15, 0, tzinfo=UTC),
+        )  # fmt: skip
+        s.add(live)
+        s.flush()
+        live_id = live.id
+    result = _load(engine, _repeated_file(tmp_path, ["12/09/2020", "20/12/2020"]))
+    assert result.matches_inserted == 0
+    with session_scope(engine) as s:
+        live = s.get(Match, live_id)
+        assert (live.status, live.home_goals, live.away_goals) == ("FINISHED", 0, 3)
+        assert live.kickoff_utc == datetime(2020, 12, 20, 12, 30, tzinfo=UTC)  # GMT
+
+
 # --- Download ------------------------------------------------------------------
 
 

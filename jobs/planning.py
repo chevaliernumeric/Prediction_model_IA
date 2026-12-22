@@ -9,7 +9,7 @@ most, just before kick-off; decision of 07/12/2026):
   snapshot, only when the budget allows), late at H - live.snapshots.late_minutes
   (last snapshot, counts as a live closing price), closing at
   H - live.closing_minutes (flags the closing prices, no credit); no
-  pre_match for the research leagues;
+  pre_match for the research and light leagues (settings.light_leagues);
 - settle: one per local day after its last kick-off + live.settle_after_minutes,
   only when live.scores_from_odds_api (otherwise football-data settles at 6 h).
 Fixed tasks: backup, results and morning every day, retrain and the market
@@ -51,7 +51,7 @@ def match_jobs(settings, slots: Iterable[tuple[str, datetime]]) -> list[PlannedJ
     plan: list[PlannedJob] = []
     last_by_day: dict = defaultdict(lambda: (None, set()))
     first_by_league_day: dict = {}
-    research = set(getattr(settings, "research_leagues", []))
+    light = set(getattr(settings, "light_leagues", []))
     forecast_only = set(getattr(settings, "forecast_only_leagues", []))
     for league, kickoff in sorted(set(slots)):
         stamp = f"{league}:{kickoff:%Y%m%dT%H%M}"
@@ -59,7 +59,7 @@ def match_jobs(settings, slots: Iterable[tuple[str, datetime]]) -> list[PlannedJ
         first_by_league_day.setdefault((league, day), kickoff)  # slots are sorted
         if league in forecast_only:  # no bet: the first snapshot of the day only
             continue
-        if league not in research:  # research leagues: first and late snapshots only
+        if league not in light:  # research and light leagues: first and late snapshots only
             plan.append(PlannedJob(f"pre:{stamp}", kickoff - pre, "pre_match", (league, kickoff)))
         plan.append(PlannedJob(f"late:{stamp}", kickoff - late, "late", (league, kickoff)))
         plan.append(PlannedJob(f"close:{stamp}", kickoff - close, "closing", (league, kickoff)))

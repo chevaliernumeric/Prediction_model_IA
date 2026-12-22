@@ -109,8 +109,13 @@ class Match(Base):
     __tablename__ = "matches"
     __table_args__ = (
         UniqueConstraint(
-            "league", "season", "home_team_id", "away_team_id", name="uq_matches_fixture"
-        ),
+            "league",
+            "season",
+            "home_team_id",
+            "away_team_id",
+            "meeting",
+            name="uq_matches_fixture",
+        ),  # fmt: skip
         CheckConstraint("home_team_id != away_team_id", name="ck_matches_distinct_teams"),
         CheckConstraint(
             "(home_goals IS NULL OR home_goals >= 0) AND (away_goals IS NULL OR away_goals >= 0)",
@@ -130,6 +135,9 @@ class Match(Base):
     kickoff_utc: Mapped[datetime] = mapped_column(UtcDateTime(), index=True)
     home_team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), index=True)
     away_team_id: Mapped[int] = mapped_column(ForeignKey("teams.id"), index=True)
+    # 1, 2, 3...: repeated meetings of the same pair in one season (play-offs,
+    # Scottish split), see src/collect/meetings.py (migration 0013).
+    meeting: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
     home_goals: Mapped[int | None] = mapped_column(Integer)
     away_goals: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(10), default="SCHEDULED")

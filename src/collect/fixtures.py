@@ -29,6 +29,7 @@ from typing import Any, Protocol
 import pandas as pd
 from sqlalchemy import Engine, select
 
+from src.collect import meetings
 from src.collect.football_data import season_label, season_start_for
 from src.collect.odds_api import OddsApiClient, SourceError
 from src.collect.team_aliases import alias_map, load_team_specs, sync_team_aliases
@@ -86,14 +87,18 @@ def match_events(
                 continue
             home, away = aliases[event["home_team"]], aliases[event["away_team"]]
             season = season_label(season_start_for(kickoff.date()))
-            match = s.scalars(
+            every = s.scalars(
                 select(Match).where(
                     Match.league == league,
                     Match.season == season,
                     Match.home_team_id == home,
                     Match.away_team_id == away,
                 )
-            ).one_or_none()
+            ).all()
+            # Repeated meetings (src/collect/meetings.py): an event still to come
+            # never goes to a finished meeting (a play-off is not the regular match).
+            open_ = [m for m in every if m.status != "FINISHED"] if kickoff > now else every
+            match = meetings.assign([kickoff], open_)[0]
             if kickoff <= now:
                 report.started += 1
                 if match is not None:
@@ -108,6 +113,7 @@ def match_events(
                     kickoff_utc=kickoff,
                     home_team_id=home,
                     away_team_id=away,
+                    meeting=meetings.next_meeting(every),
                     status="SCHEDULED",
                 )
                 s.add(match)
