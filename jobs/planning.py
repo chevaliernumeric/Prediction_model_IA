@@ -52,14 +52,17 @@ def match_jobs(settings, slots: Iterable[tuple[str, datetime]]) -> list[PlannedJ
     last_by_day: dict = defaultdict(lambda: (None, set()))
     first_by_league_day: dict = {}
     research = set(getattr(settings, "research_leagues", []))
+    forecast_only = set(getattr(settings, "forecast_only_leagues", []))
     for league, kickoff in sorted(set(slots)):
         stamp = f"{league}:{kickoff:%Y%m%dT%H%M}"
+        day = kickoff.astimezone(tz).date()
+        first_by_league_day.setdefault((league, day), kickoff)  # slots are sorted
+        if league in forecast_only:  # no bet: the first snapshot of the day only
+            continue
         if league not in research:  # research leagues: first and late snapshots only
             plan.append(PlannedJob(f"pre:{stamp}", kickoff - pre, "pre_match", (league, kickoff)))
         plan.append(PlannedJob(f"late:{stamp}", kickoff - late, "late", (league, kickoff)))
         plan.append(PlannedJob(f"close:{stamp}", kickoff - close, "closing", (league, kickoff)))
-        day = kickoff.astimezone(tz).date()
-        first_by_league_day.setdefault((league, day), kickoff)  # slots are sorted
         last, leagues = last_by_day[day]
         last_by_day[day] = (kickoff if last is None or kickoff > last else last, leagues | {league})
     for (league, day), kickoff in first_by_league_day.items():
@@ -88,15 +91,15 @@ def lead_time(settings) -> timedelta:
 
 def played_slots(engine: Engine, settings, start: datetime, end: datetime
                  ) -> list[tuple[str, datetime]]:  # fmt: skip
-    """(league, kick-off) of the paper-bet leagues' matches (pinnacle_gap and
-    research leagues) kicking off in
+    """(league, kick-off) of the matches with tasks (pinnacle_gap, research and
+    forecast-only leagues) kicking off in
     (start, end], whatever their status except postponed / cancelled."""
     with session_scope(engine) as s:
         rows = s.execute(
             select(Match.league, Match.kickoff_utc).where(
                 Match.kickoff_utc > start, Match.kickoff_utc <= end,
                 Match.status.in_(("SCHEDULED", "FINISHED")),
-                Match.league.in_(list(settings.snapshot_leagues)),
+                Match.league.in_(settings.snapshot_leagues + settings.forecast_only_leagues),
             )
         ).all()  # fmt: skip
     return [(league, kickoff) for league, kickoff in rows]

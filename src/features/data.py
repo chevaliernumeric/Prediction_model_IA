@@ -33,6 +33,8 @@ STATS_COLUMNS = [
     "yellow_away",
     "red_home",
     "red_away",
+    "ht_goals_home",
+    "ht_goals_away",
     "xg_home",
     "xg_away",
 ]

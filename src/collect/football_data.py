@@ -163,6 +163,8 @@ class ParsedRow:
     yellow_away: int | None = None
     red_home: int | None = None
     red_away: int | None = None
+    ht_goals_home: int | None = None
+    ht_goals_away: int | None = None
 
 
 @dataclass
@@ -269,6 +271,8 @@ def parse_csv(path: Path, league: str, source_tz: tzinfo) -> ParsedFile:
             ("AY", "yellow_away", int),
             ("HR", "red_home", int),
             ("AR", "red_away", int),
+            ("HTHG", "ht_goals_home", int),
+            ("HTAG", "ht_goals_away", int),
             ("HxG", "xg_home", float),
             ("AxG", "xg_away", float),
         ):
@@ -463,6 +467,8 @@ def load_parsed(
             "yellow_away": row.yellow_away,
             "red_home": row.red_home,
             "red_away": row.red_away,
+            "ht_goals_home": row.ht_goals_home,
+            "ht_goals_away": row.ht_goals_away,
             "xg_home": row.xg_home,
             "xg_away": row.xg_away,
         }

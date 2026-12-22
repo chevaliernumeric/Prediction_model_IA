@@ -38,8 +38,10 @@ class League:
 # full = model + pinnacle_gap paper bets + minimum prices; gap = pinnacle_gap
 # paper bets + minimum prices (no model); minimums = 7 h minimum prices only;
 # research = pinnacle_gap rules as a separate strategy (gap_research, own
-# bankroll), 1X2 only, no minimum prices (added 07/12/2026 for Serie B).
-LIVE_MODES = ("full", "gap", "minimums", "research")
+# bankroll), 1X2 only, no minimum prices (added 07/12/2026 for Serie B);
+# forecasts = goal forecasts deduced from the odds of one snapshot a day, no
+# bet, no minimum prices (added 17/12/2026 for the Conference League).
+LIVE_MODES = ("full", "gap", "minimums", "research", "forecasts")
 
 
 STAKING_METHODS = ("flat", "kelly")
@@ -126,8 +128,16 @@ class Settings:
 
     @property
     def minimums_leagues(self) -> list[str]:
-        """Live leagues that get the 7 h minimum prices (not the research ones)."""
-        return [c for c in self.live_leagues if self.leagues[c].live_mode != "research"]
+        """Live leagues that get the 7 h minimum prices (not the research nor
+        the forecast-only ones)."""
+        return [c for c in self.live_leagues
+                if self.leagues[c].live_mode not in ("research", "forecasts")]  # fmt: skip
+
+    @property
+    def forecast_only_leagues(self) -> list[str]:
+        """Competitions with goal forecasts deduced from the odds only: one
+        snapshot per match day, never a bet nor a minimum price."""
+        return [c for c in self.live_leagues if self.leagues[c].live_mode == "forecasts"]
 
     def source(self, name: str) -> dict[str, Any]:
         try:

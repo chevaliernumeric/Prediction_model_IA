@@ -42,6 +42,7 @@ EXPECTED_COLUMNS = {
         "id", "match_id", "source", "xg_home", "xg_away", "shots_home", "shots_away",
         "shots_on_target_home", "shots_on_target_away", "corners_home", "corners_away",
         "yellow_home", "yellow_away", "red_home", "red_away",
+        "ht_goals_home", "ht_goals_away",
     },
     "predictions": {
         "id", "match_id", "model_version", "computed_at", "p_home", "p_draw", "p_away",

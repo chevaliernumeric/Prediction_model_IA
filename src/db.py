@@ -47,7 +47,7 @@ FOLLOWUP_STATUSES = ("measured", "missing", "skipped")
 # Closing prices kept for information next to the reference (bets.closing_price).
 CLOSING_KINDS = ("same_bookmaker", "exchange", "live")
 JOB_STATUSES = ("running", "ok", "failed", "missed")
-FORECAST_KINDS = ("goals", "corners", "yellows", "reds")
+FORECAST_KINDS = ("goals", "corners", "yellows", "reds", "goals_ht")
 
 
 def _in_list(column: str, values: tuple[str, ...]) -> str:
@@ -200,6 +200,8 @@ class MatchStats(Base):
     yellow_away: Mapped[int | None] = mapped_column(Integer)
     red_home: Mapped[int | None] = mapped_column(Integer)  # football-data HR / AR
     red_away: Mapped[int | None] = mapped_column(Integer)
+    ht_goals_home: Mapped[int | None] = mapped_column(Integer)  # football-data HTHG / HTAG
+    ht_goals_away: Mapped[int | None] = mapped_column(Integer)
 
 
 class Prediction(Base):

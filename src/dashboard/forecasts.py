@@ -10,11 +10,13 @@ import pandas as pd
 from src.models.cards import RED_MARKETS, YELLOW_MARKETS
 from src.models.corner_markets import CORNER_MARKETS, total_distribution
 from src.models.goal_markets import market_table
+from src.models.half_time import HT_MARKETS
 
 CALIBRATION_FILE = "calibration_marches.csv"
 CORNERS_CALIBRATION_FILE = "calibration_corners.csv"  # reports/corners/ (corners_eval)
 YELLOWS_CALIBRATION_FILE = "calibration_cartons_jaunes.csv"  # reports/cards/ (cards_eval)
 REDS_CALIBRATION_FILE = "calibration_cartons_rouges.csv"
+HALF_TIME_CALIBRATION_FILE = "calibration_mi_temps.csv"  # reports/half_time/ (half_time_eval)
 META_SUFFIX = ".meta.txt"
 
 
@@ -48,6 +50,10 @@ def matrix_long(matrix: np.ndarray, cap: int = 5) -> pd.DataFrame:
 
 def corner_table(matrix: np.ndarray, home: str, away: str) -> pd.DataFrame:
     return shown_table(matrix, home, away, CORNER_MARKETS)
+
+
+def half_time_table(matrix: np.ndarray, home: str, away: str) -> pd.DataFrame:
+    return shown_table(matrix, home, away, HT_MARKETS)
 
 
 def card_table(yellows: np.ndarray | None, reds: np.ndarray | None, home: str,

@@ -1541,6 +1541,7 @@ teams:
     country: Portugal
     aliases:
       football_data: [Sp Braga]
+      odds_api: [SC Braga]
   - name: Sp Lisbon
     country: Portugal
     aliases:
@@ -1629,3 +1630,129 @@ teams:
     country: Saudi Arabia
     aliases:
       odds_api: ["Neom"]
+
+  # --- UEFA Conference League (UECL), added by hand on 2026-12-17 from /events
+  # (36 clubs of the 2026/27 league phase; the 6 others are already above:
+  # Monaco, Atalanta, Getafe, Brighton, Freiburg, Sp Braga). No football-data
+  # file loaded for them: canonical name = The Odds API. Lincoln Red Imps
+  # (Gibraltar) is not Lincoln (E2); Red Star Belgrade is not Red Star (F2).
+  - name: "Inter Club d'Escaldes"
+    country: Andorra
+    aliases:
+      odds_api: ["Inter Club d'Escaldes"]
+  - name: "AGF Aarhus"
+    country: Denmark
+    aliases:
+      odds_api: ["AGF Aarhus"]
+  - name: "Lincoln Red Imps FC"
+    country: Gibraltar
+    aliases:
+      odds_api: ["Lincoln Red Imps FC"]
+  - name: "Ajax"
+    country: Netherlands
+    aliases:
+      odds_api: ["Ajax"]
+  - name: "Mjällby AIF"
+    country: Sweden
+    aliases:
+      odds_api: ["Mjällby AIF"]
+  - name: "Panathinaikos FC"
+    country: Greece
+    aliases:
+      odds_api: ["Panathinaikos FC"]
+  - name: "Universitatea Craiova"
+    country: Romania
+    aliases:
+      odds_api: ["Universitatea Craiova"]
+  - name: "FC Copenhagen"
+    country: Denmark
+    aliases:
+      odds_api: ["FC Copenhagen"]
+  - name: "FK Jablonec"
+    country: Czech Republic
+    aliases:
+      odds_api: ["FK Jablonec"]
+  - name: "FC Iberia 1999"
+    country: Georgia
+    aliases:
+      odds_api: ["FC Iberia 1999"]
+  - name: "FC Twente Enschede"
+    country: Netherlands
+    aliases:
+      odds_api: ["FC Twente Enschede"]
+  - name: "FC Kairat"
+    country: Kazakhstan
+    aliases:
+      odds_api: ["FC Kairat"]
+  - name: "FC Lugano"
+    country: Switzerland
+    aliases:
+      odds_api: ["FC Lugano"]
+  - name: "Sint Truiden"
+    country: Belgium
+    aliases:
+      odds_api: ["Sint Truiden"]
+  - name: "FC Midtjylland"
+    country: Denmark
+    aliases:
+      odds_api: ["FC Midtjylland"]
+  - name: "Hajduk Split"
+    country: Croatia
+    aliases:
+      odds_api: ["Hajduk Split"]
+  - name: "FC Nordsjaelland"
+    country: Denmark
+    aliases:
+      odds_api: ["FC Nordsjaelland"]
+  - name: "KuPS Kuopio"
+    country: Finland
+    aliases:
+      odds_api: ["KuPS Kuopio"]
+  - name: "PFC CSKA Sofia"
+    country: Bulgaria
+    aliases:
+      odds_api: ["PFC CSKA Sofia"]
+  - name: "FC Thun"
+    country: Switzerland
+    aliases:
+      odds_api: ["FC Thun"]
+  - name: "FK Borac Banja Luka"
+    country: Bosnia and Herzegovina
+    aliases:
+      odds_api: ["FK Borac Banja Luka"]
+  - name: "Riga FC"
+    country: Latvia
+    aliases:
+      odds_api: ["Riga FC"]
+  - name: "FK Kauno Žalgiris"
+    country: Lithuania
+    aliases:
+      odds_api: ["FK Kauno Žalgiris"]
+  - name: "Gent"
+    country: Belgium
+    aliases:
+      odds_api: ["Gent"]
+  - name: "SK Brann"
+    country: Norway
+    aliases:
+      odds_api: ["SK Brann"]
+  - name: "Pafos FC"
+    country: Cyprus
+    aliases:
+      odds_api: ["Pafos FC"]
+  - name: "Hearts"
+    country: Scotland
+    aliases:
+      odds_api: ["Hearts"]
+  - name: "KF Egnatia"
+    country: Albania
+    aliases:
+      odds_api: ["KF Egnatia"]
+  - name: "Red Star Belgrade"
+    country: Serbia
+    aliases:
+      odds_api: ["Red Star Belgrade"]
+  - name: "Trabzonspor"
+    country: Turkey
+    aliases:
+      odds_api: ["Trabzonspor"]

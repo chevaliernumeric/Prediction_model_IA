@@ -64,6 +64,7 @@ from src.collect.odds_api import (
 )
 from src.config import PROJECT_ROOT, get_secret
 from src.db import Match, session_scope
+from src.models.forecasts import anchor_leagues, odds_only_leagues
 from src.models.live import (
     calibrator_path,
     fit_live_calibrator,
@@ -447,6 +448,29 @@ def send_forecasts(ctx: Context, now: datetime) -> int:
     return n
 
 
+def send_anchored_forecasts(ctx: Context, match_ids: list[int], now: datetime) -> int:
+    """First snapshot: goal forecasts anchored on the Pinnacle prices just
+    taken (information only), stored then one message per league. A failure is
+    reported and never blocks the paper bets. Returns the number stored."""
+    from src.alerts.forecast_messages import ANCHORED_NOTE, ANCHORED_TITLE, forecast_messages
+    from src.models.forecasts import anchor_upcoming, store
+
+    try:
+        run = anchor_upcoming(ctx.engine, ctx.settings, match_ids, now)
+        n = store(ctx.engine, run.forecasts)
+        messages = forecast_messages(ctx.engine, ctx.settings, run.forecasts, run.problems,
+                                     ANCHORED_TITLE, ANCHORED_NOTE)  # fmt: skip
+    except Exception as exc:  # noqa: BLE001 - information only: report and go on
+        log.exception("Pronostics ancrés en échec")
+        ctx.notifier.alert(f"Pronostics ancrés sur Pinnacle en échec : {type(exc).__name__}: {exc}")
+        return 0
+    for message in messages:
+        ctx.notifier.info(message)
+    if n:
+        log.info("%d pronostic(s) ancré(s) sur Pinnacle enregistré(s)", n)
+    return n
+
+
 def job_morning(ctx: Context) -> list[int]:
     """7 h: fixtures of the next 48 h (free). Odds only for the minimum prices,
     when at least one pinnacle_gap market is active; paper bets are made by the
@@ -526,6 +550,8 @@ def _snapshot_and_recommend(ctx: Context, league: str, kickoff: datetime, ids: l
             _check_quota(ctx, client)
         except SourceError as exc:
             ctx.notifier.alert(str(exc))
+    if league in ctx.settings.forecast_only_leagues:
+        return []  # forecasts only: never a paper bet
     now = ctx.now()  # as_of = when the odds are in hand
     stamp = f"{league} {kickoff:%d/%m %H:%M} UTC"
     bet_ids = []
@@ -543,7 +569,11 @@ def job_first(ctx: Context, league: str, kickoff: datetime) -> list[int]:
     its matches of the day, paper bets."""
     ids = [m for m, _, _ in upcoming_matches(ctx.engine, kickoff - timedelta(minutes=1),
                                              _end_of_day(ctx, kickoff), league)]  # fmt: skip
-    return _snapshot_and_recommend(ctx, league, kickoff, ids, ESSENTIAL, "premier relevé", "first")
+    bet_ids = _snapshot_and_recommend(ctx, league, kickoff, ids, ESSENTIAL, "premier relevé",
+                                      "first")  # fmt: skip
+    if ids and league in anchor_leagues(ctx.settings) + odds_only_leagues(ctx.settings):
+        send_anchored_forecasts(ctx, ids, ctx.now())
+    return bet_ids
 
 
 def job_pre_match(ctx: Context, league: str, kickoff: datetime) -> list[int]:

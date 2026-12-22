@@ -42,7 +42,8 @@ COMMANDS = ("bilan", "pronos", "pause", "reprise", "activer", "desactiver", "aid
 HELP = (
     "Commandes :\n"
     "/bilan : ROI, CLV, bankroll fictive et alertes par marché\n"
-    "/pronos : pronostics des prochaines 24 h (nul, buts, scores, corners, cartons...)\n"
+    "/pronos : pronostics des prochaines 24 h (nul, buts, scores, mi-temps, corners, "
+    "cartons...)\n"
     "/pause : suspend l'envoi des paris et des bilans (les alertes de panne restent)\n"
     "/reprise : relance l'envoi\n"
     "/activer <marché> : démarre les alertes d'un marché déclaré actif "
@@ -355,11 +356,11 @@ def forecasts_text(engine: Engine, settings, now: datetime) -> list[str]:
     from datetime import timedelta
 
     from src.alerts.forecast_messages import forecast_messages
-    from src.models.forecasts import CORNERS, REDS, YELLOWS, latest
+    from src.models.forecasts import CORNERS, GOALS_HT, REDS, YELLOWS, latest
 
     hours = float(settings.live["forecasts"]["window_hours"])
     end = now + timedelta(hours=hours)
-    found = [f for kind in ("goals", CORNERS, YELLOWS, REDS)
+    found = [f for kind in ("goals", GOALS_HT, CORNERS, YELLOWS, REDS)
              for f in latest(engine, now, end, kind)]  # fmt: skip
     messages = forecast_messages(engine, settings, found)
     return messages or [f"Aucun pronostic enregistré pour les {hours:.0f} prochaines heures "

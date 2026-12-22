@@ -1,10 +1,12 @@
-"""Dashboard page: goal, corner and card forecasts of the upcoming matches.
+"""Dashboard page: goal (full match and first half), corner and card forecasts
+of the upcoming matches.
 
 Read-only. Forecasts come from the score_forecasts table (7 h task or
 `python -m src.models.forecasts`); the reliability tables from
 reports/scores/calibration_marches.csv (`python -m src.backtest.goal_markets_check`)
 reports/corners/calibration_corners.csv (`python -m src.backtest.corners_eval`) and
-reports/cards/calibration_cartons_*.csv (`python -m src.backtest.cards_eval`).
+reports/cards/calibration_cartons_*.csv (`python -m src.backtest.cards_eval`) and
+reports/half_time/calibration_mi_temps.csv (`python -m src.backtest.half_time_eval`).
 Information only: never used for paper bets.
 """
 
@@ -22,17 +24,19 @@ if str(ROOT) not in sys.path:
 import altair as alt  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from src.alerts.forecast_messages import NOTE, UNTESTED  # noqa: E402
+from src.alerts.forecast_messages import NOTE, ODDS_ONLY_NOTE, UNTESTED  # noqa: E402
 from src.betting.gap import match_labels  # noqa: E402
 from src.config import load_settings  # noqa: E402
 from src.dashboard.forecasts import (  # noqa: E402
     CALIBRATION_FILE,
     CORNERS_CALIBRATION_FILE,
+    HALF_TIME_CALIBRATION_FILE,
     REDS_CALIBRATION_FILE,
     YELLOWS_CALIBRATION_FILE,
     calibration_view,
     card_table,
     corner_table,
+    half_time_table,
     matrix_long,
     shown_table,
     total_corners,
@@ -40,8 +44,9 @@ from src.dashboard.forecasts import (  # noqa: E402
 from src.db import get_engine  # noqa: E402
 from src.models.cards import RED_MARKETS, YELLOW_MARKETS  # noqa: E402
 from src.models.corner_markets import CORNER_MARKETS  # noqa: E402
-from src.models.forecasts import CORNERS, REDS, YELLOWS, latest  # noqa: E402
+from src.models.forecasts import CORNERS, GOALS_HT, REDS, YELLOWS, latest  # noqa: E402
 from src.models.goal_markets import probabilities, top_scores  # noqa: E402
+from src.models.half_time import HT_MARKETS  # noqa: E402
 
 
 @st.cache_resource
@@ -55,7 +60,7 @@ engine = engine_for(settings.database_url)
 reports = Path(os.environ.get("DASHBOARD_REPORTS_DIR", ROOT / "reports"))
 tz = settings.timezone
 
-st.title("Pronostics : buts, corners et cartons")
+st.title("Pronostics : buts, mi-temps, corners et cartons")
 st.caption(NOTE)
 
 hours = st.slider("Matchs des prochaines heures", 6, 72, 24, step=6)
@@ -64,7 +69,7 @@ found = latest(engine, now - timedelta(hours=2), now + timedelta(hours=hours))
 by_kind = {
     kind: {f.match_id: f for f in latest(engine, now - timedelta(hours=2),
                                          now + timedelta(hours=hours), kind)}
-    for kind in (CORNERS, YELLOWS, REDS)
+    for kind in (GOALS_HT, CORNERS, YELLOWS, REDS)
 }  # fmt: skip
 corners_by_match = by_kind[CORNERS]
 if not found:
@@ -82,8 +87,9 @@ else:
     league, kickoff, home, away = labels[choice.match_id]
     p = probabilities(choice.matrix)
     computed = choice.computed_at.astimezone(tz)
+    warning = ODDS_ONLY_NOTE if league in settings.forecast_only_leagues else UNTESTED
     st.caption(f"{choice.model_version}, calculé le {computed:%d/%m à %H:%M}"
-               + ("" if league in settings.model_leagues else f" · {UNTESTED}"))  # fmt: skip
+               + ("" if league in settings.model_leagues else f" · {warning}"))  # fmt: skip
     cols = st.columns(5)
     cols[0].metric(f"Victoire {home}", f"{100 * p['home']:.0f} %")
     cols[1].metric("Match nul", f"{100 * p['draw']:.0f} %")
@@ -111,6 +117,39 @@ else:
         )
         st.altair_chart((heat + text).properties(height=360), width="stretch")
         st.caption("Dernière ligne / colonne : 5 buts ou plus.")
+
+    st.subheader("Première mi-temps")
+    half = by_kind[GOALS_HT].get(choice.match_id)
+    if half is None:
+        st.info("Pas de pronostic de première mi-temps pour ce match.")
+    else:
+        ph = probabilities(half.matrix, HT_MARKETS)
+        st.caption(f"{half.model_version}, calculé le "
+                   f"{half.computed_at.astimezone(tz):%d/%m à %H:%M}")  # fmt: skip
+        hcols = st.columns(5)
+        hcols[0].metric(f"{home} mène à la pause", f"{100 * ph['ht_home']:.0f} %")
+        hcols[1].metric("Égalité à la pause", f"{100 * ph['ht_draw']:.0f} %")
+        hcols[2].metric(f"{away} mène à la pause", f"{100 * ph['ht_away']:.0f} %")
+        hcols[3].metric("Plus de 0,5 but", f"{100 * ph['ht_over_005']:.0f} %")
+        hcols[4].metric("Plus de 1,5 but", f"{100 * ph['ht_over_015']:.0f} %")
+        hleft, hright = st.columns([3, 2])
+        with hleft:
+            st.dataframe(half_time_table(half.matrix, home, away), hide_index=True, height=520)
+        with hright:
+            hgrid = matrix_long(half.matrix, 3)
+            hbase = alt.Chart(hgrid).encode(
+                x=alt.X("ext:O", title=f"Buts {away} (1re mi-temps)"),
+                y=alt.Y("dom:O", title=f"Buts {home} (1re mi-temps)"),
+            )
+            hheat = hbase.mark_rect().encode(
+                color=alt.Color("pct:Q", legend=None, scale=alt.Scale(scheme="blues"))
+            )
+            htext = hbase.mark_text(fontSize=12).encode(
+                text=alt.Text("pct:Q", format=".1f"),
+                color=alt.condition("datum.pct > 15", alt.value("white"), alt.value("black")),
+            )
+            st.altair_chart((hheat + htext).properties(height=300), width="stretch")
+            st.caption("Score à la pause (%). Dernière ligne / colonne : 3 buts ou plus.")
 
     st.subheader("Corners")
     corner = corners_by_match.get(choice.match_id)
@@ -179,6 +218,8 @@ else:
 st.header("Fiabilité sur les saisons passées")
 for title, path, command in (
     ("Buts", reports / "scores" / CALIBRATION_FILE, "python -m src.backtest.goal_markets_check"),
+    ("Buts en première mi-temps", reports / "half_time" / HALF_TIME_CALIBRATION_FILE,
+     "python -m src.backtest.half_time_eval"),
     ("Corners", reports / "corners" / CORNERS_CALIBRATION_FILE,
      "python -m src.backtest.corners_eval"),
     ("Cartons jaunes", reports / "cards" / YELLOWS_CALIBRATION_FILE,
