@@ -9,7 +9,13 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
 
 ## Mode observation (depuis le 07/12/2026)
 - Plus de développement prévu, sauf l'image de production + le guide VPS (tâche
-  séparée). Le reste : corrections de pannes seulement, après accord.
+  séparée) et les pronostics de toutes les issues (rouvert par l'utilisateur le
+  09/12/2026 : étape A buts, puis étape B corners, toutes deux faites le
+  12/12/2026 ; étape C cartons, ajoutée et faite le 13/12/2026 ; ancrage sur Pinnacle,
+  option A validée le 16/12/2026 ; étape D buts de la 1re mi-temps, validée et
+  faite le 22/12/2026 ; voir
+  « Pronostics de toutes les issues »). Le reste :
+  corrections de pannes seulement, après accord.
 - Chaque semaine dans /bilan, pour chaque stratégie (modèle, cotes en retard
   sur Pinnacle, recherche Serie B) :
   - « Alertes par marché » (5 marchés) : état de la décision du lundi, paris
@@ -45,6 +51,10 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
   + minimums), minimums. settings.model_leagues / gap_leagues / history_leagues.
   SA absent de football-data (football_data: false) : pas d'historique, noms
   canoniques = The Odds API.
+- Ligue Conférence (UECL) ajoutée le 17/12/2026 (option A validée par
+  l'utilisateur), live_mode forecasts (settings.forecast_only_leagues) :
+  pronostics de buts déduits des seules cotes, aucun pari fictif, aucune alerte
+  de pari, pas de cotes minimum. Voir « Pronostics de toutes les issues ».
 - Serie B (I2) en live_mode research depuis le 07/12/2026 : règles de
   pinnacle_gap, stratégie séparée gap_research (bankroll, plafonds et marché
   « recherche-1x2 » à part), 1X2 seulement, relevés premier + tardif (pas de
@@ -321,6 +331,14 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   Notifier.info (paris, bilans) n'est pas envoyé mais reste journalisé ;
   Notifier.alert (pannes) toujours envoyé. Les paris fictifs sont toujours
   enregistrés.
+- Envoi Telegram (09/12/2026, connexion du PC vers api.telegram.org instable) :
+  3 essais par message (alerts.telegram_retries, 3 s d'écart ; 1 seul essai dans
+  la minute qui suit un échec). Échec = file d'attente (app_state
+  telegram_outbox, src/alerts/state.py Outbox, 50 messages, 24 h au plus),
+  renvoyée « (envoi différé : message du ...) » après le prochain envoi réussi et
+  à chaque passage de la surveillance. Un message info en file n'est pas renvoyé
+  pendant /pause. Câblé dans jobs/scheduler.py make_context (le bot répond par
+  python-telegram-bot, sans cette file).
 - src/betting/journal.py : journal et statistiques partagés (/bilan, tableau
   de bord). CLV = cote prise / clôture de référence (AvgC juste) - 1.
 - dashboard/app.py (Streamlit, service compose `dashboard`, port 8501 local) ;
@@ -516,6 +534,175 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   (e) cible buts + xG (pas de xG historiques). Non testé : (c) dispersion
   (Poisson conforme sauf I1, écart trop faible).
 - xG : voir « Tâches en attente ».
+
+## Pronostics de toutes les issues (depuis le 09/12/2026)
+- Demande de l'utilisateur : prédire toutes les issues (nul, nombre de buts,
+  corners), affichées sur Telegram ET au tableau de bord. Information seulement :
+  aucun pari fictif, aucune alerte de pari, rien ne passe par filters.py.
+- Étape A (buts, faite le 09/12/2026) : src/models/goal_markets.py définit chaque
+  issue comme un événement sur le score final (1X2, double chance, nul 0-0 / nul
+  avec buts, exactement 0..5 et 6+ buts, +/-0,5 à 4,5, les deux marquent, buts
+  par équipe, clean sheet, écart de 2 buts ou plus...), calculée sur la matrice
+  des scores de Dixon-Coles 0.2 (probabilités brutes, non calibrées).
+  src/models/forecasts.py : ajustement à as_of = maintenant par championnat live
+  avec historique football-data (top 5 + P1 + I2 ; SA impossible), table
+  score_forecasts (migration 0009 ; matrice JSON, version, computed_at, kind
+  goals | corners). Tâche de 7 h : pronostics des 24 h (live.forecasts) enregistrés
+  puis un message par championnat (src/alerts/forecast_messages.py), échec =
+  alerte sans bloquer le reste. /pronos : derniers pronostics enregistrés.
+  Tableau de bord : page dashboard/pages/1_Pronostics.py. P1 et I2 portent la
+  mention « hors backtest du modèle ». À la main :
+  `python -m src.models.forecasts [--hours N] [--send]`.
+- Fiabilité (src/backtest/goal_markets_check.py, passage E02 de validation,
+  2023/24-2024/25, 3 504 matchs, 24 h avant) : reports/scores/calibration_marches.csv.
+  Conformes (|z| <= 2) : nul, totaux 1 à 6+, +/-1,5, +/-2,5. Écarts moyens : 0-0
+  surestimé (7,2 % prédit, 6,1 % observé), nul avec buts sous-estimé (17,7 % contre
+  19,6 %), les deux marquent sous-estimé (53,7 % contre 55,5 %), l'équipe à
+  l'extérieur marque plus souvent que prévu (69,8 % contre 71,8 %), victoire à
+  domicile par 2 buts ou plus surestimée (23,7 % contre 22,0 %). Le critère « pire
+  tranche > 5 points » (tranches de 100 matchs et plus) est bruité : à revoir.
+  Aucune cote historique pour ces marchés : rien ne dit qu'ils battent les
+  bookmakers.
+- Étape B (corners, faite le 12/12/2026) : HC/AC chargés dans match_stats
+  (corners_home/away, migration 0010, > 99,9 % des matchs ; 9,4-10,3 corners par
+  match ; total plus dispersé que Poisson, corrélation domicile/extérieur
+  négative ~-0,25). src/models/corners.py : log lambda = mu + h + att - dfn,
+  pondération exp(-xi x jours), a priori N(0 ; 0,2) sur chaque équipe, promus
+  vers les relégués (0,3), résultats connus à as_of seulement (anti-fuite testé).
+  Loi « split » : total binomiale négative (phi_total) + part du domicile
+  bêta-binomiale (split_icc), seule à reproduire dispersion ET corrélation
+  négative. Issues : src/models/corner_markets.py (qui a le plus de corners,
+  total +/-7,5 à 12,5, par équipe). Réglages models.corners (corners-0.1).
+- Backtest des corners (src/backtest/corners_eval.py, protocole fixé le 09/12
+  avant tout résultat ; rapports reports/corners/) : sélection 2021/22-2022/23,
+  grille {poisson, negbin, split} x xi {0,001 ; 0,002 ; 0,004} : split, xi 0,002
+  (log score exact 4,6239 contre 4,7039 pour le meilleur Poisson). Validation
+  2023/24-2024/25 contre la moyenne du championnat : exact -0,084 [-0,100 ;
+  -0,067], total -0,006 [-0,014 ; +0,001], meilleur les deux saisons : effets
+  d'équipe RETENUS. Calibration top 5 : 23/23 issues avec |z| <= 2 (critère
+  « pire tranche > 5 points » bruité, comme pour les buts). Information : I2
+  23/23 conformes ; P1 11/23 seulement (total surestimé, +9,5 z -3,0) : corners
+  du Portugal peu fiables.
+- En direct : la tâche de 7 h, /pronos et `python -m src.models.forecasts`
+  calculent aussi les corners (score_forecasts kind = corners, rho vide) ; deux
+  lignes par match dans le message (corners attendus, +8,5 à +11,5, qui en aura
+  le plus). Tableau de bord : section Corners (issues, total) et fiabilité.
+  Aucune cote de corners historique : rien ne dit que ces pronostics battent les
+  bookmakers. Information seulement, jamais de pari fictif.
+- Étape C (cartons, demandée et validée par l'utilisateur le 13/12/2026, faite le
+  13/12) : HY/AY/HR/AR chargés dans match_stats (yellow_*/red_*, migration 0011,
+  qui ajoute aussi les types yellows / reds à score_forecasts). Comptage
+  football-data (peut différer des règles des bookmakers ; notes.txt non lu :
+  football-data a répondu 429). Arbitre absent (seulement E0, et après le match) :
+  non utilisé. Jaunes par match 3,6 (E0) à 5,2 (P1), niveaux qui changent d'une
+  saison à l'autre (I1 5,1 en 2019/20, 3,2 en 2026/27) ; jaunes domicile /
+  extérieur corrélés positivement (+0,12 à +0,24).
+  Modèle : src/models/corners.py généralisé (CountModel, colonnes en paramètre ;
+  options xi_level = niveau du championnat réestimé avec un oubli rapide, et
+  closeness = |écart Elo| / 400 du match calculé par build_features_at ; toutes
+  deux désactivées pour corners-0.1). src/models/cards.py : colonnes, issues
+  (jaunes : total +/-2,5 à 6,5, par équipe +0,5 à 2,5, qui en prend le plus ;
+  rouges : au moins un, par équipe), calcul de l'écart Elo.
+- Backtest des cartons (src/backtest/cards_eval.py, protocole fixé le 13/12 avant
+  tout résultat ; reports/cards/) : jaunes, sélection : split, xi 0,004 (negbin =
+  Poisson, pas de surdispersion par équipe) ; xi_level 0,01 meilleur en moyenne
+  mais pas sur chaque saison : non retenu ; match serré RETENU (exact 3,3500 ->
+  3,3442). Validation contre la moyenne du championnat : exact -0,038 [-0,048 ;
+  -0,027], total -0,023 [-0,031 ; -0,014], les deux saisons : effets d'équipe
+  RETENUS (yellows-0.1). Calibration : totaux +/-2,5 à 6,5 conformes sauf +5,5
+  (z -2,2) ; « autant de jaunes » sous-estimé (19,9 % prédit, 23,3 % observé,
+  z +5,0) et « domicile en prend plus » surestimé (34,8 % contre 32,2 %) : les
+  arbitres équilibrent les cartons plus qu'une répartition binomiale (le modèle
+  ne sait pas faire une part sous-dispersée) ; extérieur +0,5 / +1,5 un peu
+  sous-estimés. I2 13/19 conformes (+6,5 surestimé, z -3,2), P1 18/19.
+  Rouges : Poisson, xi 0,002 ; effets d'équipe pas meilleurs en 2023/24 : moyenne
+  du championnat seulement (reds-0.1) ; « au moins un rouge » conforme (17,3 %
+  prédit, 16,5 % observé) mais pas mieux qu'une fréquence fixe.
+- En direct : tâche de 7 h, /pronos, `python -m src.models.forecasts` et tableau
+  de bord (section Cartons, fiabilité jaunes et rouges) ; deux lignes par match
+  (jaunes attendus, +2,5 à +5,5 ; qui en prend le plus, au moins un rouge).
+  Aucune cote de cartons historique. Information seulement.
+- Ancrage sur Pinnacle (option A, validée par l'utilisateur le 16/12/2026 après
+  un bilan des 39 premiers pronostics en direct : modèle 1,055 contre clôture
+  1,074 en log loss 1X2, écart non significatif ; « échecs » = semaine à
+  surprises) : src/models/market_anchor.py garde le rho de Dixon-Coles et choisit
+  les deux buts attendus qui reproduisent le 1X2 et le +/-2,5 de Pinnacle (marge
+  retirée, entropie croisée). Backtest src/backtest/market_anchor_eval.py
+  (protocole et règle de compare_runs fixés avant résultat, passages E01/E02
+  réutilisés, PS avant-match football-data ; reports/scores/market_anchor/) :
+  1X2 + +/-2,5 RETENU (validation : score exact -0,024 [-0,030 ; -0,018], total
+  -0,0065 [-0,0105 ; -0,0028], les deux saisons ; log loss 1X2 0,9599 contre
+  0,9790) ; 1X2 seul NON retenu (règle de sélection : total pas meilleur), donc
+  pas d'ancrage pour la Serie B. Calibration de l'ancré : mêmes écarts de forme
+  que Dixon-Coles (nul avec buts, les deux marquent, clean sheet, victoire par 2+).
+  En direct (live.forecasts.anchor, top 5) : au premier relevé (H - 90 min),
+  anchor_upcoming (src/models/forecasts.py) part du pronostic de 7 h (sinon
+  Dixon-Coles recalculé), prix Pinnacle odds_api <= max_price_age_minutes, les
+  deux marchés obligatoires, version dixon_coles-0.2+pinnacle-0.1, message
+  « Pronostics mis à jour » (jobs/tasks.py send_anchored_forecasts) ; /pronos et
+  le tableau de bord prennent le dernier pronostic. Aucun crédit en plus, jamais
+  de pari fictif. LIMITE constatée le 16/12 : The Odds API ne donne que la ligne
+  principale de Pinnacle, 2,5 dans 21 % des réponses seulement (sinon 3, 3,25,
+  2,75, 2,25...). Repli (demandé par l'utilisateur le 16/12, protocole fixé avant
+  résultat, `--variants 1x2_avg_ou25,1x2_b365_ou25`, rapport_repli.txt) : 1X2
+  Pinnacle + +/-2,5 moyen du marché (C, Avg) ou d'un seul bookmaker (D, B365),
+  les deux RETENUS (validation : score exact -0,0247 / -0,0248, total -0,0072 /
+  -0,0074, IC < 0, les deux saisons). En direct (ou_fallback) : prix moyen des
+  autres bookmakers ayant la ligne 2,5 (hors Pinnacle, Max/Avg/BFE, bourses ;
+  en pratique 1xBet et Marathonbet), marge retirée (market_over25), version
+  dixon_coles-0.2+pinnacle-0.1+ou_marche. Couverture attendue ~50 % des matchs
+  au lieu de ~21 % (cache du 16/12) ; sans aucune ligne 2,5 : Dixon-Coles gardé.
+- Ligue Conférence (17/12/2026) : absente de football-data, clubs d'une trentaine
+  de pays, dont environ un tiers sans historique trouvé ; Dixon-Coles (un ajustement par
+  championnat) inapplicable. Pronostics de buts par la même méthode que l'ancrage
+  (1X2 Pinnacle + +/-2,5 Pinnacle ou moyen du marché), rho = moyenne des derniers
+  rho de Dixon-Coles des 5 championnats (mean_rho) ; versions
+  pinnacle-0.1+rho_moyen[+ou_marche]. NON validé par un backtest sur cette
+  compétition (aucune cote historique). Un seul relevé par jour de match, H - 90
+  min avant le premier coup d'envoi (2 crédits, tâche first) ; pas de relevé
+  tardif, clôture ni règlement. Sans les deux marchés : aucun pronostic, signalé.
+  Pas de corners ni de cartons. Résultats non collectés (matchs laissés SCHEDULED) :
+  fiabilité non mesurée. Si deux clubs se retrouvent dans la même saison avec le
+  même club à domicile, la ligne du premier match est réutilisée (uq_matches_fixture).
+  Noms des 36 clubs ajoutés à la main depuis /events. Vrai modèle européen
+  (option B : une quinzaine de championnats + coupes, niveau commun) : non retenu
+  pour l'instant. openfootball : scores 2021/22-2024/25 seulement au 17/12/2026.
+  Ligue Europa non ajoutée (même code possible, soccer_uefa_europa_league).
+
+- Étape D (buts de la 1re mi-temps, demandée et validée par l'utilisateur le
+  22/12/2026, faite le 22/12) : HTHG/HTAG chargés dans match_stats
+  (ht_goals_home/away, migration 0012, qui ajoute aussi le type goals_ht à
+  score_forecasts ; sauvegarde backups/prediction_manuel_avant_0012_mi_temps.dump),
+  100 % des matchs terminés, 0 incohérent. 44-46 % des buts en 1re mi-temps (top
+  5), égalité à la pause 37-45 %. Corners de la 1re mi-temps : AUCUNE donnée
+  (football-data ne donne que le total ; TotalCorner / Sportmonks annoncent des
+  corners par période, non vérifiés) : non faits, rien d'inventé.
+  src/models/half_time.py : méthode share = buts attendus de chaque équipe lus sur
+  la matrice du match x part de ses buts marqués en 1re mi-temps dans le
+  championnat (pondérée exp(-xi x jours), matchs connus à as_of ; anti-fuite
+  testé), puis Poisson indépendants ; méthode count = modèle de comptage de
+  src/models/corners.py sur les buts de 1re mi-temps. Issues : résultat et double
+  chance à la pause, 0-0, +/-0,5 à 2,5, les deux marquent, chaque équipe marque.
+- Backtest (src/backtest/half_time_eval.py, protocole fixé le 22/12 avant tout
+  résultat ; reports/half_time/) : sélection 2021/22-2022/23, share (matrices
+  Dixon-Coles E01) x xi {0,001 ; 0,002 ; 0,004} contre count (mêmes xi) : share,
+  xi 0,001 (log score exact 1re MT 2,0538 contre 2,0659 pour le meilleur count).
+  Validation 2023/24-2024/25 contre la moyenne du championnat : exact -0,066
+  [-0,077 ; -0,056], total -0,012 [-0,017 ; -0,007], 1N2 à la pause -0,047, les
+  deux saisons : RETENU (goals_ht-0.1). Calibration : 16/16 issues |z| <= 2
+  (égalité à la pause 40,0 % prédit, 39,9 % observé ; +0,5 but 71,4 % contre
+  72,4 %) ; +/-1,5 « écart dans une tranche » (critère bruité, comme ailleurs).
+  Information : parts appliquées aux matrices ancrées sur Pinnacle encore
+  meilleures (exact -0,009). I2 et P1 non contrôlés (pas de passage Dixon-Coles
+  au backtest pour eux).
+- En direct (models.goals_ht) : à 7 h, parts du championnat x pronostic de buts
+  de Dixon-Coles ; au premier relevé, recalcul sur le pronostic ancré sur Pinnacle
+  (un échec ne bloque pas les buts ancrés, il est signalé). Version
+  « goals_ht-0.1/<version des buts> ». Ligne « 1re mi-temps : 1 · X · 2 · +0,5 ·
+  +1,5 · +2,5 » dans les messages et /pronos ; section « Première mi-temps » et
+  fiabilité au tableau de bord. Ligue Conférence : pas d'historique, pas de
+  mi-temps. Aucune cote de mi-temps historique : rien ne dit que ces pronostics
+  battent les bookmakers. Information seulement, jamais de pari fictif.
 
 ## Tâches en attente
 - xG historiques (décision du 07/12/2026) : pas d'achat Sportmonks pour le

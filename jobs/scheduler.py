@@ -38,7 +38,7 @@ from jobs.planning import PlannedJob, match_jobs, played_slots
 from jobs.watchdog import check_missed
 from src.alerts.job_runs import finish_run, start_run, started_since
 from src.alerts.notify import Notifier
-from src.alerts.state import is_paused
+from src.alerts.state import Outbox, is_paused
 from src.betting.alert_gate import decision_due
 from src.config import PROJECT_ROOT, load_settings
 from src.db import get_engine
@@ -119,7 +119,11 @@ def morning_and_plan(ctx: tasks.Context, scheduler) -> None:
 
 def watchdog_tick(ctx: tasks.Context, scheduler) -> list[PlannedJob]:
     """Report missed runs; catch up a missed backup, results, decision or
-    morning task (fixtures refresh; minimum prices only if active), re-plan."""
+    morning task (fixtures refresh; minimum prices only if active), re-plan.
+    First, Telegram messages that failed earlier are sent again."""
+    sent = ctx.notifier.flush()
+    if sent:
+        log.info("%d message(s) Telegram différé(s) envoyé(s)", sent)
     try:
         missed = check_missed(ctx, ctx.now())
     except Exception as exc:  # noqa: BLE001
@@ -208,6 +212,11 @@ def make_context(db_url: str | None = None) -> tasks.Context:
     notifier = Notifier.from_env(float(settings.alerts["telegram_timeout_seconds"]))
     engine = get_engine(db_url)
     notifier.paused = lambda: is_paused(engine)
+    alerts = settings.alerts
+    notifier.retries = int(alerts["telegram_retries"])
+    notifier.retry_seconds = float(alerts["telegram_retry_seconds"])
+    notifier.outbox = Outbox(engine, int(alerts["telegram_outbox_max"]),
+                             float(alerts["telegram_outbox_hours"]))  # fmt: skip
     return tasks.Context(engine=engine, settings=settings, notifier=notifier)
 
 

@@ -59,8 +59,9 @@ def test_project_settings_file_is_valid():
     assert settings.timezone.key == "Africa/Dakar"
     assert set(settings.leagues) == {
         "E0", "F1", "D1", "I1", "SP1", "E1", "E2", "E3", "D2", "I2", "SP2", "F2", "P1", "SA",
+        "UECL",
     }  # fmt: skip
-    assert settings.live_leagues == ["D1", "E0", "F1", "I1", "I2", "P1", "SA", "SP1"]
+    assert settings.live_leagues == ["D1", "E0", "F1", "I1", "I2", "P1", "SA", "SP1", "UECL"]
     top5 = ["D1", "E0", "F1", "I1", "SP1"]
     # P1: pinnacle_gap backtest not passed (07/12/2026); SA: no history at all.
     assert settings.model_leagues == top5 and settings.gap_leagues == top5
@@ -68,6 +69,9 @@ def test_project_settings_file_is_valid():
     assert settings.research_leagues == ["I2"]
     assert settings.snapshot_leagues == sorted(top5 + ["I2"])
     assert settings.minimums_leagues == ["D1", "E0", "F1", "I1", "P1", "SA", "SP1"]
+    # Conference League: forecasts from the odds only, no bet (17/12/2026).
+    assert settings.forecast_only_leagues == ["UECL"]
+    assert "UECL" not in settings.history_leagues
     assert "SA" not in settings.history_leagues and "P1" in settings.history_leagues
     assert settings.complete_seasons == 7
     for name in ("football_data", "odds_api"):

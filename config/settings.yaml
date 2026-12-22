@@ -40,6 +40,16 @@ leagues:
     odds_api_sport_key: soccer_saudi_arabia_pro_league
     football_data: false
     live_mode: minimums
+  # UEFA Conference League (added 17/12/2026): not on football-data.co.uk, clubs
+  # of ~30 countries, no league model possible. live_mode forecasts: goal
+  # forecasts deduced from the odds of one snapshot a day (H - 90 min before the
+  # first kick-off, 2 credits), information only, no bet, no minimum prices.
+  UECL:
+    name: Ligue Conférence
+    country: Europe
+    odds_api_sport_key: soccer_uefa_europa_conference_league
+    football_data: false
+    live_mode: forecasts
   # Lower divisions (added 04/12/2026): history and backtests only until the
   # skill test (CLV of model picks vs random picks) says otherwise. live: false
   # = no fixtures, odds or settlement from The Odds API (no credits).
@@ -139,6 +149,62 @@ models:
     tuning_grid:
       xi: [0.001, 0.0015, 0.002, 0.003, 0.004, 0.006]
       sot_weight: [0.25, 0.5, 0.75, 1.0]
+  corners:                      # information-only corner forecasts (src/models/corners.py)
+    version: corners-0.1
+    # 0.1 (12/12/2026, src.backtest.corners_eval, protocol fixed on 09/12):
+    # selection 2021/22-2022/23 among {poisson, negbin, split} x xi {0.001,
+    # 0.002, 0.004}: split, xi 0.002 (exact log score 4.6239). Validation
+    # 2023/24-2024/25 against the league-only baseline: exact -0.084 per match
+    # [-0.100 ; -0.067], total -0.006 [-0.014 ; +0.001], better in both seasons:
+    # team effects kept. Reports: reports/corners/.
+    dispersion: split           # poisson | negbin | split (total + home share)
+    xi: 0.002
+    prior_sd: 0.2
+    newcomer_prior_sd: 0.3
+    team_effects: true
+    max_corners: 25
+  yellows:                      # information-only yellow card forecasts (src/models/cards.py)
+    version: yellows-0.1
+    # 0.1 (13/12/2026, src.backtest.cards_eval, protocol fixed before results):
+    # selection 2021/22-2022/23: split, xi 0.004 (negbin = poisson: no extra
+    # dispersion per side); league level xi_level 0.01 better on average but
+    # not in each season: not kept; closeness (|Elo diff| / 400) kept (exact
+    # -0.0058). Validation 2023/24-2024/25 against the league-only baseline:
+    # exact -0.038 [-0.048 ; -0.027], total -0.023 [-0.031 ; -0.014], better
+    # in both seasons: team effects kept. Reports: reports/cards/.
+    dispersion: split
+    xi: 0.004
+    prior_sd: 0.2
+    newcomer_prior_sd: 0.3
+    team_effects: true
+    closeness: true
+    xi_level: null
+    max_corners: 15             # matrix 0..15 cards per side
+  goals_ht:                     # first-half goals, information only (src/models/half_time.py)
+    version: goals_ht-0.1
+    # 0.1 (22/12/2026, src.backtest.half_time_eval, protocol fixed before results):
+    # selection 2021/22-2022/23 among share {xi 0.001, 0.002, 0.004} and a count
+    # model on first-half goals (same xi): share, xi 0.001 (exact first-half log
+    # score 2.0538 vs 2.0659 for the best count model). Validation 2023/24-2024/25
+    # against the league-only baseline: exact -0.066 [-0.077 ; -0.056], total
+    # -0.012 [-0.017 ; -0.007], better in both seasons: kept. 16/16 markets |z| <= 2.
+    # Live: league first-half shares x expected goals of the latest goal forecast
+    # (Dixon-Coles at 7 h, then the Pinnacle-anchored one at the first snapshot).
+    method: share               # share | count
+    xi: 0.001                   # time weights of the league shares
+    max_goals: 8                # matrix 0..8 first-half goals per side
+  reds:                         # at least one red card (src/models/cards.py)
+    version: reds-0.1
+    # 0.1 (13/12/2026): Poisson, xi 0.002 chosen in selection; team effects not
+    # better in each validation season (2023/24 worse): league rate only.
+    dispersion: poisson
+    xi: 0.002
+    prior_sd: 0.2
+    newcomer_prior_sd: 0.3
+    team_effects: false
+    closeness: false
+    xi_level: null
+    max_corners: 8
 
 backtest:
   # Pre-closing odds on football-data.co.uk are collected on Friday afternoon
@@ -257,6 +323,20 @@ live:
   missing_result_alert_hours: 120  # football-data publishes results 1-4 days later
   calibration_from: 2021-08-01     # walk-forward start for the live calibrator
   model_dir: data/models
+  forecasts:                       # every goal market, information only (src/models/forecasts.py)
+    window_hours: 24               # 7 h message: matches of the next 24 h (live leagues with history)
+    top_scores: 3                  # most likely exact scores shown per match
+    anchor:                        # goal forecasts anchored on Pinnacle at the first snapshot
+      enabled: true                # (src/models/market_anchor.py; backtest 16/12/2026 retenu:
+      version: dixon_coles-0.2+pinnacle-0.1  # src/backtest/market_anchor_eval.py)
+      bookmaker: pinnacle          # 1X2 + +/-2,5 prices both required (1X2 alone: rejected)
+      ou_fallback: true            # no Pinnacle 2,5 line: average +/-2,5 of the other bookmakers
+      fallback_version: dixon_coles-0.2+pinnacle-0.1+ou_marche  # (backtest C and D retenus)
+      # live_mode forecasts (UECL): no Dixon-Coles, mean rho of the leagues below;
+      # method NOT backtested on these competitions (no historical odds).
+      odds_only_version: pinnacle-0.1+rho_moyen
+      odds_only_fallback_version: pinnacle-0.1+rho_moyen+ou_marche
+      leagues: [E0, F1, D1, I1, SP1]  # validated on the top 5 only; prices <= max_price_age_minutes
   gap:                             # "cote en retard sur Pinnacle" (src/betting/gap.py)
     enabled: true
     version: pinnacle_gap-0.1      # stored as model_version of its predictions
@@ -307,6 +387,10 @@ alerts:
   min_margin_1x2: 0.0              # bookmaker margin outside this range = incoherent
   max_margin_1x2: 0.15
   telegram_timeout_seconds: 10
+  telegram_retries: 3              # attempts per message (1 only within a minute of a failure)
+  telegram_retry_seconds: 3
+  telegram_outbox_max: 50          # failed messages kept in app_state, sent again later
+  telegram_outbox_hours: 24        # older failed messages are dropped (logged)
   market_gate:                     # bet alerts per strategy x market (src/betting/alert_gate.py)
     # Weekly decision (validated 07/12/2026) on the settled paper bets with a
     # reference CLV since betting.paper_start (no reset per season): below

@@ -488,7 +488,7 @@ def test_notifier_logs_and_sends(caplog):
     loud = Notifier("TOKEN123", "42", session=post)
     loud.info("bilan")
     assert post.posts[0][1] == {"chat_id": "42", "text": "bilan"}
-    broken = Notifier("TOKEN123", "42", session=FakePost(fail=True))
+    broken = Notifier("TOKEN123", "42", session=FakePost(fail=True), sleep=lambda s: None)
     broken.alert("x")  # never raises
     assert "TOKEN123" not in caplog.text
 
@@ -582,6 +582,45 @@ def test_match_job_plan_skips_minimums_only_leagues(engine, tmp_path):
     plan = sched.match_job_plan(_ctx(engine, tmp_path), NOW)
     assert {j.id.split(":")[1] for j in plan} == {"E0"}
     assert {j.kind for j in plan} == {"first", "pre_match", "late", "closing"}
+
+
+def test_forecast_only_league_one_snapshot_a_day_and_no_bet(engine, tmp_path):
+    """UECL (live_mode forecasts): one snapshot per day before the first
+    kick-off, a forecast stored, never a paper bet even when 1xBet is far above
+    Pinnacle's fair price; nothing to settle or to ask to /scores."""
+    from src.db import ScoreForecast
+
+    add_teams(engine)
+    early, late = NOW + timedelta(minutes=90), NOW + timedelta(minutes=225)
+    with session_scope(engine) as s:
+        for mid, league, kickoff in ((1, "UECL", early), (2, "UECL", late),
+                                     (3, "E0", NOW - timedelta(days=1))):  # fmt: skip
+            s.add(Match(id=mid, league=league, season="2026-2027", kickoff_utc=kickoff,
+                        home_team_id=2 * mid - 1, away_team_id=2 * mid,
+                        status="SCHEDULED"))  # fmt: skip
+        s.flush()
+        s.add(ScoreForecast(match_id=3, kind="goals", computed_at=NOW - timedelta(days=1),
+                            model_version=SETTINGS.models["dixon_coles"]["version"],
+                            lambda_home=1.4, lambda_away=1.1, rho=-0.05,
+                            matrix="[[1.0]]"))  # fmt: skip
+    plan = sched.match_job_plan(_ctx(engine, tmp_path), NOW - timedelta(minutes=1))
+    assert [(j.kind, j.args, j.run_at) for j in plan] == [("first", ("UECL", early), NOW)]
+
+    updated = NOW - timedelta(minutes=2)
+    priced = [with_names(event(f"u{i}", f"Team {2 * i - 1}", f"Team {2 * i}", k, [
+        book("pinnacle", 2.0, 3.6, 4.2, updated=updated),
+        book("onexbet", 2.9, 3.5, 4.0, updated=updated),
+    ])) for i, k in ((1, early), (2, late))]  # fmt: skip
+    ctx = _ctx(engine, tmp_path, {"conference_league/odds": priced})
+    assert tasks.job_first(ctx, "UECL", early) == []
+    with session_scope(engine) as s:
+        assert s.scalars(select(Bet)).first() is None
+        assert s.scalars(select(Prediction)).first() is None
+        found = s.scalars(select(ScoreForecast).where(ScoreForecast.match_id < 3)).all()
+        assert {f.match_id for f in found} == {1, 2}
+        assert {f.model_version for f in found} == {"pinnacle-0.1+rho_moyen"}
+    assert len([m for m in ctx.notifier.sent if "Ligue Conférence" in m]) == 1
+    assert "UECL" not in SETTINGS.snapshot_leagues + SETTINGS.minimums_leagues
 
 
 def test_morning_minimums_only_league(engine, tmp_path, monkeypatch):
