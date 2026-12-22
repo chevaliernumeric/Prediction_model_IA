@@ -59,8 +59,12 @@ def test_project_settings_file_is_valid():
     assert settings.timezone.key == "Africa/Dakar"
     assert set(settings.leagues) == {
         "E0", "F1", "D1", "I1", "SP1", "E1", "E2", "E3", "D2", "I2", "SP2", "F2", "P1", "SA",
-        "UECL",
+        "UECL", "N1", "B1", "SC0", "T1", "G1",
     }  # fmt: skip
+    # Research leagues (22/12/2026): history and backtests only, never live.
+    research_only = {"N1", "B1", "SC0", "T1", "G1"}
+    assert research_only <= set(settings.history_leagues)
+    assert not research_only & set(settings.live_leagues)
     assert settings.live_leagues == ["D1", "E0", "F1", "I1", "I2", "P1", "SA", "SP1", "UECL"]
     top5 = ["D1", "E0", "F1", "I1", "SP1"]
     # P1: pinnacle_gap backtest not passed (07/12/2026); SA: no history at all.

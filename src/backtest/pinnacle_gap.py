@@ -230,7 +230,47 @@ def verdict(bets: pd.DataFrame, n_boot: int = 2000) -> Verdict:
     )
 
 
+PER_LEAGUE_LEVEL = 0.99  # several leagues tested at once: 95 % / 5 (Bonferroni), 22/12/2026
+
+
+def per_league(bets: pd.DataFrame, n_boot: int = 2000, level: float = PER_LEAGUE_LEVEL
+               ) -> pd.DataFrame:  # fmt: skip
+    """One row per league: bets, mean CLV (Pinnacle closing) with its `level`
+    interval, positive seasons, and the reference CLV (AvgC) with its interval.
+    candidate = CLV interval entirely > 0 (rule fixed on 22/12/2026 before the
+    results, when several leagues are tested together)."""
+    rows = []
+    for league, part in bets.groupby("league"):
+        low, high = bootstrap_mean(part, "clv", n_boot, level=level)
+        ref = part.dropna(subset=["ref_clv"]) if "ref_clv" in part else part.iloc[:0]
+        r_low, r_high = bootstrap_mean(ref, "ref_clv", n_boot, level=level)
+        seasons = part.groupby("season")["clv"].mean()
+        rows.append(dict(
+            league=league, n_bets=len(part), mean_clv=float(part["clv"].mean()),
+            ci_low=low, ci_high=high, positive_seasons=int((seasons > 0).sum()),
+            n_seasons=len(seasons), ref_n=len(ref),
+            ref_clv=float(ref["ref_clv"].mean()) if len(ref) else float("nan"),
+            ref_low=r_low, ref_high=r_high, candidate=bool(low > 0),
+        ))  # fmt: skip
+    return pd.DataFrame(rows)
+
+
 # --- report ---------------------------------------------------------------------------------
+
+
+def per_league_lines(bets: pd.DataFrame, n_boot: int, level: float = PER_LEAGUE_LEVEL
+                     ) -> list[str]:  # fmt: skip
+    pct = f"{100 * level:.0f} %"
+    lines = [f"Par championnat, IC {pct} (plusieurs championnats testés ensemble ; candidat "
+             f"au direct si l'IC {pct} du CLV Pinnacle est entièrement > 0) :"]  # fmt: skip
+    for r in per_league(bets, n_boot, level).itertuples():
+        lines.append(
+            f"  {r.league:5} {r.n_bets:4} paris  CLV {_p(r.mean_clv)} [{_p(r.ci_low)} ; "
+            f"{_p(r.ci_high)}]  saisons + {r.positive_seasons}/{r.n_seasons}  "
+            f"AvgC {_p(r.ref_clv)} [{_p(r.ref_low)} ; {_p(r.ref_high)}]  "
+            f"{'CANDIDAT' if r.candidate else 'non retenu'}"
+        )
+    return lines
 
 
 def _p(x: float, digits: int = 2) -> str:
@@ -329,13 +369,16 @@ def reference_lines(bets: pd.DataFrame, n_boot: int, with_note: bool) -> list[st
             return (f"{_p(part['ref_clv'].mean())} (95 % : {sig(ci95)} ; 99,9 % : "
                     f"{sig(wide)})")  # fmt: skip
 
+        # Computed, not written by hand: the 22/12/2026 run on other leagues
+        # showed the top-5 wording ("only 1xBet stands out") is not general.
+        above = [label for label, (_, _, wide) in results.items() if wide[0] > 0]
         lines += [
-            "Note (07/12/2026) : en CLV de référence, l'essentiel de l'avantage vient de 1xBet "
+            "Note (07/12/2026) : en CLV de référence, 1xBet "
             f"({u_markets}), présent dans football-data seulement en {u_seasons} : "
             f"{summary('1xBet (bookmaker suivi)')}. Avec les autres bookmakers : 1X2 "
             f"{summary('autres bookmakers, 1X2')} ; +/-2,5 {summary('autres bookmakers, +/-2,5')}"
             f" ; ensemble {summary('autres bookmakers')}. Au seuil de la règle du direct "
-            "(99,9 %), seul 1xBet 2024-2025 se distingue de 0.",
+            f"(99,9 %), IC > 0 : {' ; '.join(above) if above else 'aucun groupe'}.",
             "Les règles (avantage >= 2 %, cotes 1,30 à 4,00, tous les bookmakers hors "
             "Pinnacle, agrégats et bourses) ont été fixées le 05/12/2026 avant tout résultat, "
             "sur les 6 saisons. En revanche, 1xBet a été retenu pour le direct (bookmaker de "
@@ -412,6 +455,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         cands = candidates(load_odds(engine, leagues, seasons))
         select_bets(cands).to_csv(OUT_DIR / f"bets_{tag}.csv", index=False)
         lines += report(cands, title, tag != "lower", args.n_boot) + [""]
+        if args.leagues and len(args.leagues) > 1:
+            lines += per_league_lines(select_bets(cands), args.n_boot) + [""]
         if tag == "live":
             write_criteria(verdict(select_bets(cands), args.n_boot), seasons, CRITERIA_PATH)
     text = "\n".join(lines)

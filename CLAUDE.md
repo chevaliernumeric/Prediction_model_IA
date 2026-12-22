@@ -14,7 +14,8 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
   12/12/2026 ; étape C cartons, ajoutée et faite le 13/12/2026 ; ancrage sur Pinnacle,
   option A validée le 16/12/2026 ; étape D buts de la 1re mi-temps, validée et
   faite le 22/12/2026 ; voir
-  « Pronostics de toutes les issues »). Le reste :
+  « Pronostics de toutes les issues ») ; backtest pinnacle_gap de 5 championnats
+  de recherche (22/12/2026, voir « Cotes en retard sur Pinnacle »). Le reste :
   corrections de pannes seulement, après accord.
 - Chaque semaine dans /bilan, pour chaque stratégie (modèle, cotes en retard
   sur Pinnacle, recherche Serie B) :
@@ -66,6 +67,15 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
   `python -m src.backtest.pinnacle_gap --leagues P1`, rapport_P1.txt) : 78 paris,
   CLV +1,45 % [+0,00 ; +2,88], 4/6 saisons, ROI -27,5 % : NON retenu (trop peu
   de paris, IC non > 0). P1 reste en minimums.
+- Championnats de recherche N1 (Pays-Bas), B1 (Belgique), SC0 (Écosse), T1
+  (Turquie), G1 (Grèce), ajoutés le 22/12/2026 (live: false, aucun crédit) pour
+  le backtest pinnacle_gap ; voir « Cotes en retard sur Pinnacle ». Équipes =
+  orthographe football-data ; 7 clubs déjà listés pour la Ligue Conférence ont
+  reçu leur nom football-data. LIMITE : uq_matches_fixture (une rencontre
+  domicile / extérieur par saison) rejette les 2e et 3e rencontres (phase finale
+  écossaise, play-offs belges et grecs) : SC0 132 matchs sur 228 par saison, B1
+  240 sur 306-312, G1 182 sur 240 ; première rencontre gardée (sans lien avec le
+  résultat). Les lignes rejetées sont seulement journalisées (aucune alerte).
 - Historique : au moins 5 saisons complètes.
 - Fuseau horaire de référence : Africa/Dakar (UTC+0).
 
@@ -252,6 +262,25 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   fictifs réglés et CLV moyen > 0 (live.gap).
 - Critères du backtest pour le tableau de bord :
   reports/backtests/pinnacle_gap_criteria.json (écrit par le backtest).
+- Championnats de recherche (22/12/2026, demandé et validé par l'utilisateur ;
+  `python -m src.backtest.pinnacle_gap --leagues N1 B1 SC0 T1 G1`,
+  reports/research_pinnacle/rapport_B1_G1_N1_SC0_T1.txt). Critères fixés avant
+  les résultats : verdict du groupe = critères du top 5 ; par championnat
+  (5 testés ensemble, Bonferroni) candidat si l'IC 99 % du CLV Pinnacle est > 0
+  (per_league, PER_LEAGUE_LEVEL). Couverture vérifiée : Time dès 2019/20, PS/PSC
+  et AvgC 92-100 %, PS absent en 2026/27 comme pour le top 5 ; The Odds API :
+  N1, B1, SC0, G1 actifs, T1 inactif le 22/12. Groupe : 540 paris, CLV +2,64 %
+  [+1,82 ; +3,46], 6/6 saisons, ROI +7,7 % [-5,0 ; +20,2] : RETENU ; AvgC
+  +1,93 % [IC 99,9 % +0,73 ; +3,20] ; 1X2 506 paris +2,83 %, +/-2,5 34 paris
+  -0,16 %. Par championnat (IC 99 %, CLV Pinnacle ; AvgC) : B1 141 paris +3,50 %
+  [+1,17 ; +5,72], AvgC +3,06 % [+0,93 ; +5,10] CANDIDAT ; T1 184 +2,71 %
+  [+0,70 ; +4,65], AvgC +1,76 % [-0,03 ; +3,55] CANDIDAT ; N1 71 +3,09 %
+  [+0,13 ; +6,66], AvgC +2,67 % [-0,01 ; +5,96] CANDIDAT ; G1 118 +1,67 %
+  [-0,49 ; +3,62] non retenu ; SC0 26 +0,66 % [-2,21 ; +3,08] non retenu (peu
+  de matchs gardés, voir Périmètre). Rien en direct : la mise en direct
+  demande un plan séparé (crédits, alias odds_api, rencontres répétées). Le
+  lancement par défaut range désormais ces 5 championnats avec les divisions
+  inférieures (information).
 - Cotes minimum (06/12/2026) : à 7 h, un message Telegram par championnat
   donne pour chaque issue des matchs des 24 h la cote minimum = (1 + 2 %) /
   probabilité juste Pinnacle (seulement si elle est entre 1,30 et 4,00).
