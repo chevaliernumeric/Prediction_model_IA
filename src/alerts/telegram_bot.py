@@ -454,6 +454,19 @@ def build_application(token: str, chat_id: int, engine: Engine, settings):
     return app
 
 
+def polling_options(settings) -> dict:
+    """Arguments of Application.run_polling. The connection to api.telegram.org
+    is unstable: with bootstrap_retries, python-telegram-bot retries its startup
+    calls (getMe, deleteWebhook) instead of exiting on the first time-out.
+    Finite on purpose (the library advises against endless retries): once they
+    are spent the process exits and Docker restarts it."""
+    return {
+        "allowed_updates": ["message"],
+        "drop_pending_updates": True,
+        "bootstrap_retries": int(settings.alerts["telegram_bootstrap_retries"]),
+    }
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     from src.config import PROJECT_ROOT, ConfigError, get_secret, load_settings
     from src.db import get_engine
@@ -474,7 +487,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     engine = get_engine()
     app = build_application(token, chat_id, engine, settings)
     log.info("Bot Telegram démarré (réponses au seul chat autorisé)")
-    app.run_polling(allowed_updates=["message"], drop_pending_updates=True)
+    app.run_polling(**polling_options(settings))
     return 0
 
 

@@ -389,7 +389,9 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   renvoyée « (envoi différé : message du ...) » après le prochain envoi réussi et
   à chaque passage de la surveillance. Un message info en file n'est pas renvoyé
   pendant /pause. Câblé dans jobs/scheduler.py make_context (le bot répond par
-  python-telegram-bot, sans cette file).
+  python-telegram-bot, sans cette file). Démarrage du bot (23/12/2026) : 10
+  nouveaux essais si Telegram ne répond pas (alerts.telegram_bootstrap_retries,
+  bootstrap_retries de run_polling), puis arrêt et relance par Docker.
 - src/betting/journal.py : journal et statistiques partagés (/bilan, tableau
   de bord). CLV = cote prise / clôture de référence (AvgC juste) - 1.
 - dashboard/app.py (Streamlit, service compose `dashboard`, port 8501 local) ;

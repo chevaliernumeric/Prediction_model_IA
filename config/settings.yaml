@@ -423,6 +423,7 @@ alerts:
   telegram_timeout_seconds: 10
   telegram_retries: 3              # attempts per message (1 only within a minute of a failure)
   telegram_retry_seconds: 3
+  telegram_bootstrap_retries: 10   # bot startup (getMe...): retries on network failure, then exit
   telegram_outbox_max: 50          # failed messages kept in app_state, sent again later
   telegram_outbox_hours: 24        # older failed messages are dropped (logged)
   market_gate:                     # bet alerts per strategy x market (src/betting/alert_gate.py)

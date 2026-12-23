@@ -22,6 +22,7 @@ from src.alerts.telegram_bot import (
     kickoff_label,
     market_probabilities,
     parse_chat_id,
+    polling_options,
     selection_label,
 )
 from src.config import load_settings
@@ -218,3 +219,30 @@ def test_authorization_and_application_filters(engine):
     assert replies == [] and not is_paused(engine)
     asyncio.run(pause.callback(update(42), None))
     assert len(replies) == 1 and is_paused(engine)
+
+
+def test_startup_retries_network_failures():
+    options = polling_options(SETTINGS)
+    # Finite and positive: one time-out on getMe no longer stops the bot.
+    assert 0 < options["bootstrap_retries"] == SETTINGS.alerts["telegram_bootstrap_retries"]
+    assert options["allowed_updates"] == ["message"] and options["drop_pending_updates"]
+
+
+def test_main_passes_the_polling_options(monkeypatch, engine):
+    import src.alerts.telegram_bot as bot
+    import src.db
+    import src.logging_setup
+
+    calls = []
+
+    class FakeApp:
+        def run_polling(self, **kwargs):
+            calls.append(kwargs)
+
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "123456:TEST-TOKEN")
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "42")
+    monkeypatch.setattr(src.logging_setup, "setup_logging", lambda *a, **k: None)
+    monkeypatch.setattr(src.db, "get_engine", lambda *a, **k: engine)
+    monkeypatch.setattr(bot, "build_application", lambda *a, **k: FakeApp())
+    assert bot.main() == 0
+    assert calls == [polling_options(SETTINGS)]
