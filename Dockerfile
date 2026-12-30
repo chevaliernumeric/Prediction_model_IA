@@ -16,12 +16,13 @@ ENV PATH=/opt/venv/bin:$PATH
 
 WORKDIR /build
 # Only pyproject.toml first: dependency layer is rebuilt only when it changes.
-COPY pyproject.toml ./
+# constraints.txt pins the versions checked in use, so every machine gets the same.
+COPY pyproject.toml constraints.txt ./
 RUN INSTALL_DEV=$INSTALL_DEV python -c "import os, tomllib; \
 p = tomllib.load(open('pyproject.toml', 'rb'))['project']; \
 dev = p['optional-dependencies']['dev'] if os.environ['INSTALL_DEV'] == '1' else []; \
 print('\n'.join(p['dependencies'] + dev))" > requirements.txt \
-    && pip install -r requirements.txt
+    && pip install -r requirements.txt -c constraints.txt
 
 # --- Runtime stage ------------------------------------------------------------
 FROM python:3.12-slim
