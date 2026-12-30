@@ -38,6 +38,14 @@ unchanged):
 - closeness: log lambda of both sides += beta x g, g = |Elo difference| / 400
   of the match, computed before it (src.features.build_features_at, given in
   `covariate`, indexed by match_id); beta has a N(0, 1) prior.
+A third option, total_weight = w in [0, 1] (None = off, same as 1): after the
+fit, the expected total of every match is pulled towards the league level L
+in log scale, total = L^(1 - w) x (lam_h + lam_a)^w, the home share
+lam_h / (lam_h + lam_a) unchanged; L = time-weighted mean total of the
+training matches (the total of the league-only baseline). Dispersions are
+estimated on these pulled means. Reason (30/12/2026): live, the per-match
+spread of the expected total carried no information (correlation +0.01 with
+the actual total over 113 matches) while the share beat the baseline.
 """
 
 from __future__ import annotations
@@ -70,6 +78,7 @@ class CornersParams:
     min_matches: int = 100
     xi_level: float | None = None  # faster decay for the league level (None = off)
     closeness: bool = False
+    total_weight: float | None = None  # pull of the total towards the league level (None = off)
 
     def __post_init__(self) -> None:
         if self.xi < 0:
@@ -82,12 +91,16 @@ class CornersParams:
             raise ValueError("max_corners must be >= 5")
         if self.xi_level is not None and self.xi_level <= 0:
             raise ValueError("xi_level must be > 0 (or None)")
+        if self.total_weight is not None and not 0.0 <= self.total_weight <= 1.0:
+            raise ValueError("total_weight must be in [0, 1] (or None)")
 
     @classmethod
     def from_settings(cls, models: dict, features: dict, key: str = "corners") -> CornersParams:
         c = dict(models[key])
         level = c.get("xi_level")
+        weight = c.get("total_weight")
         return cls(xi_level=None if level is None else float(level),
+                   total_weight=None if weight is None else float(weight),
                    closeness=bool(c.get("closeness", False)),
                    xi=float(c["xi"]), prior_sd=float(c["prior_sd"]),
                    newcomer_prior_sd=float(c["newcomer_prior_sd"]),
@@ -112,6 +125,7 @@ class CornersState:
     newcomers: list[int] = field(default_factory=list)
     beta: float = 0.0  # closeness coefficient
     level_shift: float = 0.0  # xi_level re-estimation of mu
+    total_level: float | None = None  # league level L of the total (total_weight only)
 
 
 class CountModel:
@@ -232,10 +246,15 @@ class CountModel:
         lam_h = np.exp(mu + h + att[hi] - dfn[ai] + beta * g)
         lam_a = np.exp(mu + att[ai] - dfn[hi] + beta * g)
         shift = 0.0
+        w_level = w
         if p.xi_level is not None:  # league level from recent matches, teams held fixed
             w_level = np.exp(-p.xi_level * age)
             shift = float(np.log((w_level * (yh + ya)).sum() / (w_level * (lam_h + lam_a)).sum()))
             mu, lam_h, lam_a = mu + shift, lam_h * np.exp(shift), lam_a * np.exp(shift)
+        total_level = None
+        if p.total_weight is not None:  # total pulled towards the league level, share kept
+            total_level = float((w_level * (yh + ya)).sum() / w_level.sum())
+            lam_h, lam_a = shrink_total(lam_h, lam_a, total_level, p.total_weight)
         pearson = (w * ((yh - lam_h) ** 2 / lam_h)).sum() + (w * ((ya - lam_a) ** 2 / lam_a)).sum()
         dof = max(2 * w.sum() * (1 - (len(theta0) / (2 * len(train)))), 1.0)
         phi = float(pearson / dof)
@@ -253,6 +272,7 @@ class CountModel:
             defence={t: float(dfn[k]) for t, k in pos.items()},
             phi=phi, phi_total=phi_total, split_icc=icc, residual_corr=corr,
             n_matches=len(train), newcomers=newcomers, beta=float(beta), level_shift=shift,
+            total_level=total_level,
         )  # fmt: skip
         return self.state
 
@@ -282,6 +302,8 @@ class CountModel:
             extra = s.beta * float(closeness)
         lam_h = np.exp(s.mu + s.h + s.attack[home] - s.defence[away] + extra)
         lam_a = np.exp(s.mu + s.attack[away] - s.defence[home] + extra)
+        if self.params.total_weight is not None:
+            lam_h, lam_a = shrink_total(lam_h, lam_a, s.total_level, self.params.total_weight)
         return float(lam_h), float(lam_a)
 
     def predict_matrix(self, home: int, away: int, closeness: float | None = None) -> np.ndarray:
@@ -296,10 +318,19 @@ class CountModel:
         return {"mu": s.mu, "h": s.h, "phi": s.phi, "phi_total": s.phi_total,
                 "split_icc": s.split_icc, "residual_corr": s.residual_corr,
                 "beta": s.beta, "level_shift": s.level_shift,
+                "total_level": np.nan if s.total_level is None else s.total_level,
                 "n_matches": float(s.n_matches)}  # fmt: skip
 
 
 CornersModel = CountModel  # corners: the default columns
+
+
+def shrink_total(lam_h, lam_a, level: float, weight: float):
+    """Expected counts with the total pulled towards `level` in log scale:
+    total = level^(1 - weight) x (lam_h + lam_a)^weight, same home share.
+    weight 1: unchanged; weight 0: every match gets the league level."""
+    factor = (level / (lam_h + lam_a)) ** (1.0 - weight)
+    return lam_h * factor, lam_a * factor
 
 
 def marginal(lam: float, phi: float, max_count: int) -> np.ndarray:

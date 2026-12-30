@@ -642,6 +642,20 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   le plus). Tableau de bord : section Corners (issues, total) et fiabilité.
   Aucune cote de corners historique : rien ne dit que ces pronostics battent les
   bookmakers. Information seulement, jamais de pari fictif.
+- Corners en direct (bilan du 30/12/2026, 113 matchs du 09 au 30/12) : lignes de
+  total calibrées (+9,5 : 49 % prédit, 53 % observé), « qui a le plus » meilleur que
+  la moyenne du championnat (log loss 0,777 contre 0,860, IC < 0), mais le total
+  attendu de chaque match ne porte aucune information (corrélation +0,01 avec le
+  total observé ; log loss du total 2,618 contre 2,589 pour la moyenne).
+- corners-0.2 testé (demandé et validé par l'utilisateur le 30/12/2026, protocole
+  fixé avant tout résultat, src/backtest/corners_total_eval.py,
+  reports/corners/total_weight/) : total ramené vers la moyenne du championnat,
+  niveau^(1 - w) x total^w, part domicile inchangée (CornersParams.total_weight,
+  shrink_total). Sélection : w = 0,5 (exact 4,6168 contre 4,6239 ; total 2,5919
+  contre 2,5991). Validation contre corners-0.1 : exact = total (part inchangée)
+  -0,0034 [-0,0072 ; +0,0002], meilleur les deux saisons (-0,0019 / -0,0049) mais
+  IC non entièrement < 0 : NON retenu, corners-0.1 gardé (total_weight absent des
+  réglages). Direct (information) : total 2,618 -> 2,596, moyenne 2,589.
 - Étape C (cartons, demandée et validée par l'utilisateur le 13/12/2026, faite le
   13/12) : HY/AY/HR/AR chargés dans match_stats (yellow_*/red_*, migration 0011,
   qui ajoute aussi les types yellows / reds à score_forecasts). Comptage
@@ -787,6 +801,13 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   (jobs/tasks.py send_review ; un échec ne bloque pas la décision). À la main :
   `python -m src.models.forecast_review`. Information seulement : aucun réglage
   changé automatiquement, aucun crédit, aucune migration.
+
+## Production sur VPS (plan validé le 30/12/2026)
+- compose.prod.yaml complété (bot, tableau de bord, volume backups/) ; versions figées
+  dans constraints.txt. Guide : README, « Serveur (VPS) ». Un seul planificateur et un
+  seul bot actifs à la fois, PC ou VPS.
+- Réentraînement du lundi 3 h jamais passé sur le PC (manqué les 14, 21 et 28/12, veille) :
+  tranches de calibration du 05/12. Sur le VPS (1 processeur, 2 Go) : ~2 min, ~515 Mo.
 
 ## Tâches en attente
 - xG historiques (décision du 07/12/2026) : pas d'achat Sportmonks pour le
