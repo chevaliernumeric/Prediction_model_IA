@@ -37,6 +37,9 @@ ODDS_ONLY_NOTE = ("Déduits des seules cotes du premier relevé (marge retirée)
                   "+/-2,5 = Pinnacle (sinon moyenne des autres bookmakers : version "
                   "+ou_marche). Aucun modèle d'équipes, méthode non validée sur cette "
                   "compétition : information seulement, aucun pari fictif.")  # fmt: skip
+LINE_SUFFIX = "+ligne"  # live.forecasts.anchor.line_version, odds_only_line_version
+LINE_NOTE = ("Version +ligne : aucune cote à 2,5 buts, total déduit d'une autre ligne de "
+             "Pinnacle (3 ; 2,75...), non validé par le backtest.")  # fmt: skip
 KIND_ORDER = ("goals", "goals_ht", "corners", "yellows", "reds")
 
 
@@ -155,6 +158,8 @@ def forecast_messages(engine: Engine, settings, forecasts, problems: Sequence[st
         header = f"{head[0]} · {name} ({' · '.join(versions)})\n{head[1]}"
         if note != ANCHORED_NOTE and anchored and any(v.startswith(anchored) for v in versions):
             header += "\n" + ANCHORED_MIXED
+        if any(v.endswith(LINE_SUFFIX) for v in versions):
+            header += "\n" + LINE_NOTE
         if league not in settings.model_leagues and not odds_only:
             header += "\n" + UNTESTED
         blocks = []
@@ -220,6 +225,10 @@ def review_text(review, tz) -> str:
     for title, rows in (
         ("Buts, pronostic contre clôture du marché", review.closing),
         ("Buts, ancré sur Pinnacle contre Dixon-Coles (mêmes matchs)", review.anchored),
+        (
+            "Buts, dont total déduit d'une autre ligne de Pinnacle contre Dixon-Coles",
+            review.other_lines,
+        ),
     ):
         if rows:
             early = rows[0].n < review.rules.min_matches

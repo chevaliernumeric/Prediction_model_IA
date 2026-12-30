@@ -369,6 +369,12 @@ live:
       bookmaker: pinnacle          # 1X2 + +/-2,5 prices both required (1X2 alone: rejected)
       ou_fallback: true            # no Pinnacle 2,5 line: average +/-2,5 of the other bookmakers
       fallback_version: dixon_coles-0.2+pinnacle-0.1+ou_marche  # (backtest C and D retenus)
+      # No 2,5 line at all: Pinnacle's own main line (3, 2,75, 2,25...). Not backtested
+      # (no such prices in football-data): agreement with the market checked by
+      # src/backtest/total_lines_check.py (30/12/2026: 40 matches, retenu).
+      any_line: true
+      line_version: dixon_coles-0.2+pinnacle-0.1+ligne
+      odds_only_line_version: pinnacle-0.1+rho_moyen+ligne
       # live_mode forecasts (UECL): no Dixon-Coles, mean rho of the leagues below;
       # method NOT backtested on these competitions (no historical odds).
       odds_only_version: pinnacle-0.1+rho_moyen

@@ -26,7 +26,10 @@ rho of the Dixon-Coles forecast), stored with its own version; latest() then
 returns it. Retained by src.backtest.market_anchor_eval (16/12/2026). When
 Pinnacle's main totals line is not 2,5 (most of the time on The Odds API), the
 +/-2,5 is the average of the other bookmakers (ou_fallback, own version; this
-fallback was retained by the same backtest).
+fallback was retained by the same backtest). Without any 2,5 line, Pinnacle's
+own main line (3, 2,75...; any_line, table total_lines, version "+ligne") is
+used: not backtested, only checked against the market
+(src.backtest.total_lines_check).
 
 First-half goals: method "share" = the league's first-half shares (known at
 now) applied to the goal forecast of the match, version
@@ -397,12 +400,38 @@ def market_over25(engine: Engine, match_ids: Sequence[int], now: datetime, max_a
     return out
 
 
+def pinnacle_lines(engine: Engine, match_ids: Sequence[int], bookmaker: str, now: datetime,
+                   max_age: timedelta) -> dict[int, tuple[float, float]]:  # fmt: skip
+    """Latest totals line other than 2,5 of the bookmaker captured in
+    [now - max_age, now]: {match_id: (line, P(over) margin removed)}; of several
+    lines captured together, the closest to 2,5."""
+    from src.betting.implied import implied_probabilities
+    from src.db import TotalLine
+
+    if not match_ids:
+        return {}
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(TotalLine.match_id, TotalLine.line, TotalLine.over, TotalLine.under,
+                   TotalLine.captured_at)
+            .where(TotalLine.source == "odds_api", TotalLine.bookmaker == bookmaker,
+                   TotalLine.match_id.in_([int(m) for m in match_ids]),
+                   TotalLine.captured_at <= now, TotalLine.captured_at >= now - max_age)
+        ).all()  # fmt: skip
+    best = {}
+    for r in sorted(rows, key=lambda r: (r.captured_at, -abs(r.line - 2.5), -r.line)):
+        best[int(r.match_id)] = r  # last one wins: latest, then closest to 2,5
+    return {m: (float(r.line), float(implied_probabilities([r.over, r.under])[0][0]))
+            for m, r in best.items()}  # fmt: skip
+
+
 def anchor_upcoming(engine: Engine, settings, match_ids: Sequence[int], now: datetime
                     ) -> ForecastRun:  # fmt: skip
     """Goal forecasts anchored on Pinnacle (src.models.market_anchor) for the
     matches of the anchored leagues: rho of the latest Dixon-Coles forecast
     (the 7 h one, or computed now if missing), expected goals fitted to the
-    Pinnacle 1X2 and +/-2,5 prices of the last minutes. Without both prices
+    Pinnacle 1X2 and total goals prices of the last minutes: Pinnacle's 2,5
+    line, else the other bookmakers' 2,5, else Pinnacle's own line. Without both
     the Dixon-Coles forecast is kept (the 1X2-only variant failed the
     backtest selection rule).
 
@@ -467,6 +496,10 @@ def anchor_upcoming(engine: Engine, settings, match_ids: Sequence[int], now: dat
 
         exclude = [str(cfg.get("bookmaker", "pinnacle")), *live_price_exclusions(settings)]
         fallback = market_over25(engine, list(info), now, max_age, exclude)
+    lines = {}
+    if cfg.get("any_line", False):
+        lines = pinnacle_lines(engine, list(info), str(cfg.get("bookmaker", "pinnacle")), now,
+                               max_age)  # fmt: skip
     out = []
     unpriced: dict[tuple[str, str], int] = {}
     for match_id in sorted(info, key=lambda m: (info[m].kickoff_utc, m)):
@@ -476,16 +509,19 @@ def anchor_upcoming(engine: Engine, settings, match_ids: Sequence[int], now: dat
         q = prices.get(match_id)
         alone = info[match_id].league in odds_only
         version = str(cfg["odds_only_version" if alone else "version"])
-        over = None if q is None else q[1]
+        over, line = None if q is None else q[1], 2.5
         if q is not None and over is None and match_id in fallback:
             over = fallback[match_id][0]
             version = str(cfg["odds_only_fallback_version" if alone else "fallback_version"])
+        if q is not None and over is None and match_id in lines:
+            line, over = lines[match_id]
+            version = str(cfg["odds_only_line_version" if alone else "line_version"])
         if q is None or over is None:
-            key = (info[match_id].league, "1X2" if q is None else "+/-2,5")
+            key = (info[match_id].league, "1X2" if q is None else "de total de buts")
             unpriced[key] = unpriced.get(key, 0) + 1
             continue
-        start = poisson_start(q[0], over) if alone else (lam_h, lam_a)
-        res = anchor_matrix(q[0], over, float(rho or 0.0), max_goals, start)
+        start = poisson_start(q[0], over, line) if alone else (lam_h, lam_a)
+        res = anchor_matrix(q[0], over, float(rho or 0.0), max_goals, start, line)
         out.append(Forecast(match_id, version, now, res.lambda_home, res.lambda_away,
                             rho, check(res.matrix)))  # fmt: skip
     problems += [f"{league} : {n} match(s) sans cote Pinnacle {what} récente, "
@@ -521,7 +557,9 @@ def store(engine: Engine, forecasts: Sequence[Forecast]) -> int:
 
 
 def latest(engine: Engine, start: datetime, end: datetime, kind: str = KIND) -> list[Forecast]:
-    """Latest stored forecast of each match kicking off in [start, end)."""
+    """Latest stored forecast of each match kicking off in [start, end). Of two
+    computed at the same time (Dixon-Coles then anchored, when the 7 h forecast
+    was missing), the last one stored."""
     with engine.connect() as conn:
         last = (
             select(ScoreForecast.match_id, func.max(ScoreForecast.computed_at).label("at"))
@@ -540,10 +578,10 @@ def latest(engine: Engine, start: datetime, end: datetime, kind: str = KIND) -> 
             .where(
                 ScoreForecast.kind == kind, Match.kickoff_utc >= start, Match.kickoff_utc < end
             )  # fmt: skip
-            .order_by(Match.kickoff_utc, Match.id)
+            .order_by(Match.kickoff_utc, Match.id, ScoreForecast.id)
         ).all()
     out = []
-    for r in rows:
+    for r in {r.match_id: r for r in rows}.values():
         m = np.asarray(json.loads(r.matrix), dtype=float)
         out.append(Forecast(r.match_id, r.model_version, r.computed_at, r.lambda_home,
                             r.lambda_away, r.rho, m / m.sum(), kind))  # fmt: skip

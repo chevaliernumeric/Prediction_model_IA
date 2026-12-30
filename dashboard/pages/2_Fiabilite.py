@@ -49,6 +49,7 @@ st.caption("Log loss moyenne sur les mêmes matchs, plus bas = meilleur. Un éca
 for title, rows, first, second in (
     ("Dernier pronostic contre clôture moyenne", result.closing, "Pronostic", "Clôture"),
     ("Ancré sur Pinnacle contre Dixon-Coles", result.anchored, "Ancré", "Dixon-Coles"),
+    ("Dont total déduit d'une autre ligne de Pinnacle", result.other_lines, "Ancré", "Dixon-Coles"),
 ):
     st.subheader(title)
     if not rows:

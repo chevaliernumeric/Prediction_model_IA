@@ -95,9 +95,19 @@ def test_comparisons_on_the_same_matches(engine):
     assert x12.first == pytest.approx(-np.log(p_home))
     assert x12.second == pytest.approx(np.log(2)) and np.isnan(x12.half_width)
     assert (ou.n, ou.second) == (1, pytest.approx(np.log(2)))  # match 1: incomplete prices
+    assert r.other_lines == []
     assert [c.n for c in r.anchored] == [1, 1, 1]  # match 2 has no anchored forecast
     m, dc = score_matrix(2.0, 1.0, 0.0), score_matrix(1.2, 1.2, 0.0)
     assert r.anchored[2].diff == pytest.approx(np.log(dc[2, 1] / m[2, 1]))
+
+
+def test_other_lines_are_compared_apart(engine):
+    _fill(engine)
+    _forecast(engine, 2, KICK, score_matrix(0.8, 0.8, 0.0), DC + "+pinnacle-0.1+ligne")
+    r = fr.review(engine, _settings(), NOW)
+    assert [c.n for c in r.anchored] == [2, 2, 2] and [c.n for c in r.other_lines] == [1, 1, 1]
+    assert r.other_lines[2].diff < 0  # 0-0, fewer goals expected
+    assert "autre ligne de Pinnacle" in review_text(r, SETTINGS.timezone)
 
 
 def test_results_unknown_at_now_are_not_used(engine):

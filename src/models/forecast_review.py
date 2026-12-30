@@ -121,6 +121,7 @@ class Review:
     kinds: list[KindReview] = field(default_factory=list)
     closing: list[Comparison] = field(default_factory=list)  # forecast - closing
     anchored: list[Comparison] = field(default_factory=list)  # anchored - Dixon-Coles
+    other_lines: list[Comparison] = field(default_factory=list)  # same, "+ligne" versions only
 
 
 # --- data ---------------------------------------------------------------------------------
@@ -314,6 +315,9 @@ def review(engine: Engine, settings, now: datetime) -> Review:
         closing = closing_probabilities(engine, shown["match_id"].tolist(), reference)
         out.closing = compare_closing(goal_losses(shown), closing)
         out.anchored = compare_anchored(goals)
+        version = goals["model_version"]
+        keep = ~version.map(is_anchored).astype(bool) | version.str.endswith("+ligne")
+        out.other_lines = compare_anchored(goals[keep])
     return out
 
 

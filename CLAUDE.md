@@ -704,7 +704,25 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   autres bookmakers ayant la ligne 2,5 (hors Pinnacle, Max/Avg/BFE, bourses ;
   en pratique 1xBet et Marathonbet), marge retirée (market_over25), version
   dixon_coles-0.2+pinnacle-0.1+ou_marche. Couverture attendue ~50 % des matchs
-  au lieu de ~21 % (cache du 16/12) ; sans aucune ligne 2,5 : Dixon-Coles gardé.
+  au lieu de ~21 % (cache du 16/12) ; sans aucune ligne 2,5 : autre ligne de Pinnacle
+  (voir ci-dessous), sinon Dixon-Coles gardé.
+- Toutes les lignes de buts (plan validé le 30/12/2026, any_line) : sans ligne 2,5
+  nulle part, l'ancrage lit la ligne principale de Pinnacle (3, 2,75, 2,25...), mises
+  remboursées et demi-mises comprises (market_anchor.over_probability). Table
+  total_lines (migration 0014), séparée de odds : paris fictifs, clôtures et règles
+  Pinnacle ne la lisent jamais. Ordre : Pinnacle 2,5, moyenne du marché 2,5, autre
+  ligne Pinnacle (version +ligne, mention « non validé par le backtest » :
+  football-data n'a que la ligne 2,5). Couverture attendue ~98 % du top 5 (113 / 115
+  matchs du cache) au lieu de 53 % ; aussi pour la Ligue Conférence. Contrôle avant
+  mise en service (src/backtest/total_lines_check.py, seuils fixés avant : écart moyen
+  <= 1 point, absolu moyen <= 2,5) : P(+2,5) déduite contre marché, 40 matchs, -0,28 et
+  1,00 : RETENU (cohérence avec le marché, pas qualité des prédictions ; 2,25 : -1,34
+  sur 11 matchs, à surveiller). Qualité mesurée à part dans /fiabilite.
+- Panne corrigée le 30/12/2026 : « goals_ht-0.1/...+ou_marche » (51 caractères)
+  dépassait score_forecasts.model_version (50) ; aucun pronostic ancré enregistré du
+  22 au 30/12 (échecs les 26, 27 et 29). Colonne portée à 100 (migration 0014). SQLite
+  n'applique pas les longueurs : test dédié sur PostgreSQL. latest() départage aussi
+  deux pronostics de même heure (le dernier enregistré).
 - Ligue Conférence (17/12/2026) : absente de football-data, clubs d'une trentaine
   de pays, dont environ un tiers sans historique trouvé ; Dixon-Coles (un ajustement par
   championnat) inapplicable. Pronostics de buts par la même méthode que l'ancrage
