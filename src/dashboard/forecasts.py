@@ -78,14 +78,9 @@ def total_corners(matrix: np.ndarray, low: int = 4, high: int = 16) -> pd.DataFr
     return pd.DataFrame(rows)
 
 
-def calibration_view(path: Path) -> tuple[pd.DataFrame, str] | None:
-    """French table of src.backtest.goal_markets_check's CSV, and its header."""
-    if not path.exists():
-        return None
-    c = pd.read_csv(path)
-    meta_path = path.with_name(path.name + META_SUFFIX)
-    meta = meta_path.read_text(encoding="utf-8").strip() if meta_path.exists() else ""
-    table = pd.DataFrame({
+def calibration_table(c: pd.DataFrame) -> pd.DataFrame:
+    """French table of src.models.goal_markets.calibration + a verdict column."""
+    return pd.DataFrame({
         "Groupe": c["groupe"],
         "Issue": c["issue"].str.replace("{home}", "Domicile").str.replace("{away}", "Extérieur"),
         "Prédit": [f"{_fr(100 * x, 1)} %" for x in c["predit"]],
@@ -96,4 +91,24 @@ def calibration_view(path: Path) -> tuple[pd.DataFrame, str] | None:
         "Log loss fréquence fixe": [_fr(x, 4) for x in c["log_loss_constante"]],
         "Verdict": c["verdict"],
     })  # fmt: skip
-    return table, meta
+
+
+def calibration_view(path: Path) -> tuple[pd.DataFrame, str] | None:
+    """French table of src.backtest.goal_markets_check's CSV, and its header."""
+    if not path.exists():
+        return None
+    meta_path = path.with_name(path.name + META_SUFFIX)
+    meta = meta_path.read_text(encoding="utf-8").strip() if meta_path.exists() else ""
+    return calibration_table(pd.read_csv(path)), meta
+
+
+def comparison_table(rows, first: str, second: str) -> pd.DataFrame:
+    """French table of src.models.forecast_review.Comparison rows (log losses)."""
+    return pd.DataFrame({
+        "Mesure": [c.label for c in rows],
+        "Matchs": [c.n for c in rows],
+        first: [_fr(c.first, 4) for c in rows],
+        second: [_fr(c.second, 4) for c in rows],
+        "Écart": [_fr(c.diff, 4) for c in rows],
+        "Marge (95 %)": [_fr(c.half_width, 4) for c in rows],
+    })  # fmt: skip

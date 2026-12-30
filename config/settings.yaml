@@ -360,6 +360,9 @@ live:
   forecasts:                       # every goal market, information only (src/models/forecasts.py)
     window_hours: 24               # 7 h message: matches of the next 24 h (live leagues with history)
     top_scores: 3                  # most likely exact scores shown per match
+    review:                        # live reliability (src/models/forecast_review.py, /fiabilite)
+      min_matches: 100             # below: "trop tôt", no verdict (rules fixed 30/12/2026)
+      watch_z: 3.0                 # "à surveiller" when |z| >= 3 (about 90 markets every week)
     anchor:                        # goal forecasts anchored on Pinnacle at the first snapshot
       enabled: true                # (src/models/market_anchor.py; backtest 16/12/2026 retenu:
       version: dixon_coles-0.2+pinnacle-0.1  # src/backtest/market_anchor_eval.py)

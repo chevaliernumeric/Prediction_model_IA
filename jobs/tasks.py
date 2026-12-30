@@ -11,7 +11,8 @@ is down or returns incoherent data; none of them places a real bet.
     followup  (+ 5 / + 15 min after a gap paper bet) does the gap persist?
     settle    (only with live.scores_from_odds_api) scores, settlement, summary
     retrain   (Monday 3 h) validation backtest, calibration bins, live calibrator
-    decision  (Monday 6 h 30) weekly state of every market (src.betting.alert_gate)
+    decision  (Monday 6 h 30) weekly state of every market (src.betting.alert_gate),
+                         then the live reliability of the forecasts
 """
 
 from __future__ import annotations
@@ -295,7 +296,27 @@ def job_decision(ctx: Context) -> list:
         persistence = persistence_lines(ctx.engine, settings, t.strategy, t.market)
         ctx.notifier.info(transition_message(t, rules, persistence))
     log.info("Décision hebdomadaire des marchés : %d changement(s)", len(changes))
+    send_review(ctx)
     return changes
+
+
+def send_review(ctx: Context) -> bool:
+    """Weekly reliability of the stored forecasts (information only). Nothing is
+    sent without any measured match; a failure is reported and never blocks the
+    market decision."""
+    from src.alerts.forecast_messages import review_text
+    from src.models.forecast_review import review
+
+    try:
+        result = review(ctx.engine, ctx.settings, ctx.now())
+        if not any(k.n for k in result.kinds):
+            return False
+        ctx.notifier.info(review_text(result, ctx.settings.timezone))
+    except Exception as exc:  # noqa: BLE001 - information only: report and go on
+        log.exception("Fiabilité des pronostics en échec")
+        ctx.notifier.alert(f"Fiabilité des pronostics en échec : {type(exc).__name__}: {exc}")
+        return False
+    return True
 
 
 def send_minimums(ctx: Context, match_ids: list[int], now: datetime) -> int:

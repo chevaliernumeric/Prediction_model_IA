@@ -150,7 +150,8 @@ docker compose up -d bot
 
 Chaque pari de valeur arrive dans un message (championnat, match, heure de
 Dakar, cote, probabilités du modèle et du marché, avantage, mise en % de la
-bankroll fictive). Commandes : `/bilan` (ROI, CLV, bankroll fictive, par stratégie), `/pause`
+bankroll fictive). Commandes : `/bilan` (ROI, CLV, bankroll fictive, par stratégie),
+`/fiabilite` (pronostics enregistrés comparés aux résultats réels), `/pause`
 (plus de messages de paris ni de bilans ; les paris fictifs restent enregistrés
 et les alertes de panne arrivent toujours), `/reprise`. Le bot ne répond qu'à
 `TELEGRAM_CHAT_ID`.

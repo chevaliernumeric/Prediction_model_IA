@@ -757,6 +757,19 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   mi-temps. Aucune cote de mi-temps historique : rien ne dit que ces pronostics
   battent les bookmakers. Information seulement, jamais de pari fictif.
 
+- Fiabilité en direct (plan validé le 30/12/2026, règles fixées avant le calcul ;
+  src/models/forecast_review.py, live.forecasts.review) : dernier pronostic calculé
+  avant le coup d'envoi, par match et par type, contre le résultat (calibration()
+  du backtest). Buts : log loss 1X2 et +/-2,5 contre la clôture AvgC (marge
+  retirée), et ancré contre Dixon-Coles sur les mêmes matchs. Moins de 100 matchs
+  (min_matches) : « trop tôt » ; « à surveiller » si |z| >= 3 (watch_z ; environ 90
+  issues examinées chaque semaine). Résultat ou statistique absents : comptés, jamais
+  devinés ; Ligue Conférence : non mesurée. Affichage : /fiabilite, page
+  dashboard/pages/2_Fiabilite.py, message du lundi après la décision des marchés
+  (jobs/tasks.py send_review ; un échec ne bloque pas la décision). À la main :
+  `python -m src.models.forecast_review`. Information seulement : aucun réglage
+  changé automatiquement, aucun crédit, aucune migration.
+
 ## Tâches en attente
 - xG historiques (décision du 07/12/2026) : pas d'achat Sportmonks pour le
   moment ; on laisse les xG de football-data s'accumuler depuis 2026/27 ; on
