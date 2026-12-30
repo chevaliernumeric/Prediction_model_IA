@@ -14,6 +14,7 @@ from src.alerts.forecast_messages import (
     ANCHORED_MIXED,
     ANCHORED_NOTE,
     ANCHORED_TITLE,
+    LINE_NOTE,
     ODDS_ONLY_NOTE,
     UNTESTED,
     forecast_messages,
@@ -21,11 +22,11 @@ from src.alerts.forecast_messages import (
 from src.alerts.notify import Notifier
 from src.backtest.market_anchor_eval import anchored_matrices, log_loss_1x2, p1x2
 from src.config import DEFAULT_SETTINGS_PATH, load_settings
-from src.db import Match, Odds, Team, session_scope
+from src.db import Match, Odds, ScoreForecast, Team, TotalLine, session_scope
 from src.models import forecasts as fc
 from src.models.dixon_coles import score_matrix
 from src.models.goal_markets import probabilities
-from src.models.market_anchor import anchor_matrix, poisson_start
+from src.models.market_anchor import anchor_matrix, over_probability, poisson_start
 
 SETTINGS = load_settings(DEFAULT_SETTINGS_PATH, env_path=DEFAULT_SETTINGS_PATH.parent / "none")
 NOW = datetime(2026, 12, 9, 13, 30, tzinfo=UTC)
@@ -82,6 +83,32 @@ def test_anchor_refuses_invalid_probabilities(q, over):
 def test_poisson_start_follows_the_market():
     home, away = poisson_start([0.6, 0.25, 0.15], 0.6)
     assert home > away and 2.5 < home + away < 3.5
+
+
+def test_over_probability_refunds_and_half_stakes():
+    m = score_matrix(1.6, 1.2, -0.06)
+    totals = np.add.outer(np.arange(11), np.arange(11))
+    p = {k: m[totals == k].sum() for k in range(21)}
+    over = {x: sum(v for k, v in p.items() if k > x) for x in (2, 2.5, 3)}
+    under = {x: sum(v for k, v in p.items() if k < x) for x in (2, 2.5, 3)}
+    assert over_probability(m, 2.5) == pytest.approx(over[2.5])
+    assert over_probability(m, 3) == pytest.approx(over[3] / (over[3] + under[3]))  # refunded
+    # 2,75: the fair price brings back nothing on average (half on 2,5, half on 3).
+    price = 1 / over_probability(m, 2.75)
+    gain = sum(0.5 * (price * over[x] + (1 - over[x] - under[x])) for x in (2.5, 3))
+    assert gain == pytest.approx(1.0)
+    for bad in (2.6, 0, float("nan")):
+        with pytest.raises(ValueError):
+            over_probability(m, bad)
+
+
+@pytest.mark.parametrize("line", [1.75, 2.0, 2.25, 2.75, 3.0, 3.5, 4.25])
+def test_anchor_recovers_the_expected_goals_from_any_line(line):
+    m = score_matrix(1.9, 0.8, -0.06)
+    q, _ = _market(1.9, 0.8)
+    over = over_probability(m, line)
+    res = anchor_matrix(q, over, -0.06, start=poisson_start(q, over, line), line=line)
+    assert (res.lambda_home, res.lambda_away) == pytest.approx((1.9, 0.8), abs=1e-3)
 
 
 # --- live forecasts at the first snapshot -----------------------------------------------------
@@ -148,8 +175,8 @@ def test_anchor_upcoming_uses_recent_pinnacle_prices(engine):
     assert f.model_version == ANCHORED and f.rho == pytest.approx(-0.06)
     assert f.lambda_home == pytest.approx(2.0, abs=5e-3)
     assert len(run.problems) == 2
-    assert run.problems[0].startswith("E0 : 1 match(s) sans cote Pinnacle +/-2,5")
-    assert "1X2" in run.problems[1]
+    assert "1X2" in run.problems[0]
+    assert run.problems[1].startswith("E0 : 1 match(s) sans cote Pinnacle de total de buts")
     fc.store(engine, run.forecasts)
     found = {g.match_id: g for g in fc.latest(engine, NOW, NOW + timedelta(hours=3))}
     assert found[1].model_version == ANCHORED and found[2].model_version == BASE
@@ -183,10 +210,71 @@ def test_anchor_falls_back_on_the_other_bookmakers_over_under(engine):
     got = probabilities(run.forecasts[0].matrix)["over_25"]
     alone = probabilities(anchor_matrix(q, None, -0.06).matrix)["over_25"]
     assert abs(got - expected) < 0.25 * abs(alone - expected)
-    assert run.problems == ["E0 : 1 match(s) sans cote Pinnacle +/-2,5 récente, pronostic de "
-                            "Dixon-Coles gardé"]  # fmt: skip
+    assert run.problems == ["E0 : 1 match(s) sans cote Pinnacle de total de buts récente, "
+                            "pronostic de Dixon-Coles gardé"]  # fmt: skip
     msg = forecast_messages(engine, SETTINGS, run.forecasts)[0]
     assert ANCHORED_MIXED in msg and fallback in msg
+
+
+def _line(engine, mid, line, p_over, at=NOW - timedelta(minutes=5), bookmaker="pinnacle"):
+    with session_scope(engine) as s:
+        s.add(TotalLine(match_id=mid, source="odds_api", bookmaker=bookmaker, line=line,
+                        over=1 / (p_over * 1.04), under=1 / ((1 - p_over) * 1.04),
+                        captured_at=at))  # fmt: skip
+
+
+def test_anchor_uses_another_pinnacle_line_as_a_last_resort(engine):
+    cfg = SETTINGS.live["forecasts"]["anchor"]
+    for mid in (1, 2, 3, 4):
+        _add_match(engine, mid, NOW + timedelta(minutes=90))
+    fc.store(engine, [_base(m) for m in (1, 2, 3, 4)])
+    q, over = _market(2.0, 0.9)
+    over3 = over_probability(score_matrix(2.0, 0.9, -0.06), 3.0)
+    for mid in (1, 2, 3, 4):
+        _prices(engine, mid, q)
+    _line(engine, 1, 3.0, over3)
+    _line(engine, 1, 3.5, 0.9, at=NOW - timedelta(minutes=20))  # replaced by the later line
+    _line(engine, 2, 3.0, 0.9)
+    _prices(engine, 2, None, over, bookmaker="onexbet")  # validated source first
+    _line(engine, 3, 3.0, over3, at=NOW - timedelta(hours=3))  # too old
+    _line(engine, 4, 3.0, over3, bookmaker="onexbet")  # not Pinnacle
+    run = fc.anchor_upcoming(engine, SETTINGS, [1, 2, 3, 4], NOW)
+    assert [(f.match_id, f.model_version) for f in run.forecasts] == [
+        (1, cfg["line_version"]), (2, cfg["fallback_version"])]  # fmt: skip
+    f = run.forecasts[0]
+    assert (f.lambda_home, f.lambda_away) == pytest.approx((2.0, 0.9), abs=5e-3)
+    assert run.problems[0].startswith("E0 : 2 match(s) sans cote Pinnacle de total de buts")
+    assert LINE_NOTE in forecast_messages(engine, SETTINGS, [f])[0]
+    assert LINE_NOTE not in forecast_messages(engine, SETTINGS, run.forecasts[1:])[0]
+
+
+def test_every_anchored_version_fits_its_column():
+    """26-29/12/2026: "goals_ht-0.1/...+ou_marche" (51 characters) was refused by
+    PostgreSQL and no anchored forecast was stored (SQLite ignores the length)."""
+    limit = ScoreForecast.__table__.c.model_version.type.length
+    cfg = SETTINGS.live["forecasts"]["anchor"]
+    versions = [str(v) for k, v in cfg.items() if k.endswith("version")]
+    half = SETTINGS.models["goals_ht"]["version"]
+    assert len(versions) == 6 and max(len(f"{half}/{v}") for v in versions) <= limit
+
+
+def test_store_accepts_the_longest_version(engine):
+    _add_match(engine, 1, NOW + timedelta(minutes=90))
+    version = (f"{SETTINGS.models['goals_ht']['version']}/"
+               f"{SETTINGS.live['forecasts']['anchor']['fallback_version']}")  # fmt: skip
+    f = _base(1)
+    f.model_version, f.kind = version, fc.GOALS_HT
+    fc.store(engine, [f])
+    assert fc.latest(engine, NOW, NOW + timedelta(hours=3), fc.GOALS_HT)[0].model_version == version
+
+
+def test_latest_prefers_the_last_stored_of_the_same_time(engine):
+    _add_match(engine, 1, NOW + timedelta(minutes=90))
+    fc.store(engine, [_base(1, NOW)])
+    fc.store(engine, [fc.Forecast(1, ANCHORED, NOW, 1.8, 1.0, -0.06,
+                                  score_matrix(1.8, 1.0, -0.06))])  # fmt: skip
+    found = fc.latest(engine, NOW, NOW + timedelta(hours=3))
+    assert [f.model_version for f in found] == [ANCHORED]
 
 
 def test_anchor_upcoming_without_base_forecast_fits_dixon_coles(engine, monkeypatch):
@@ -283,7 +371,7 @@ def test_odds_only_league_uses_the_mean_rho(engine):
     f = run.forecasts[0]
     assert f.rho == pytest.approx(-0.06)
     assert (f.lambda_home, f.lambda_away) == pytest.approx((2.1, 0.7), abs=5e-3)
-    assert run.problems == ["UECL : 1 match(s) sans cote Pinnacle +/-2,5 récente, "
+    assert run.problems == ["UECL : 1 match(s) sans cote Pinnacle de total de buts récente, "
                             "aucun pronostic"]  # fmt: skip
     for args in ((), (run.problems, ANCHORED_TITLE, ANCHORED_NOTE)):
         msg = forecast_messages(engine, SETTINGS, run.forecasts, *args)[0]

@@ -360,12 +360,21 @@ live:
   forecasts:                       # every goal market, information only (src/models/forecasts.py)
     window_hours: 24               # 7 h message: matches of the next 24 h (live leagues with history)
     top_scores: 3                  # most likely exact scores shown per match
+    review:                        # live reliability (src/models/forecast_review.py, /fiabilite)
+      min_matches: 100             # below: "trop tôt", no verdict (rules fixed 30/12/2026)
+      watch_z: 3.0                 # "à surveiller" when |z| >= 3 (about 90 markets every week)
     anchor:                        # goal forecasts anchored on Pinnacle at the first snapshot
       enabled: true                # (src/models/market_anchor.py; backtest 16/12/2026 retenu:
       version: dixon_coles-0.2+pinnacle-0.1  # src/backtest/market_anchor_eval.py)
       bookmaker: pinnacle          # 1X2 + +/-2,5 prices both required (1X2 alone: rejected)
       ou_fallback: true            # no Pinnacle 2,5 line: average +/-2,5 of the other bookmakers
       fallback_version: dixon_coles-0.2+pinnacle-0.1+ou_marche  # (backtest C and D retenus)
+      # No 2,5 line at all: Pinnacle's own main line (3, 2,75, 2,25...). Not backtested
+      # (no such prices in football-data): agreement with the market checked by
+      # src/backtest/total_lines_check.py (30/12/2026: 40 matches, retenu).
+      any_line: true
+      line_version: dixon_coles-0.2+pinnacle-0.1+ligne
+      odds_only_line_version: pinnacle-0.1+rho_moyen+ligne
       # live_mode forecasts (UECL): no Dixon-Coles, mean rho of the leagues below;
       # method NOT backtested on these competitions (no historical odds).
       odds_only_version: pinnacle-0.1+rho_moyen
@@ -423,6 +432,7 @@ alerts:
   telegram_timeout_seconds: 10
   telegram_retries: 3              # attempts per message (1 only within a minute of a failure)
   telegram_retry_seconds: 3
+  telegram_bootstrap_retries: 10   # bot startup (getMe...): retries on network failure, then exit
   telegram_outbox_max: 50          # failed messages kept in app_state, sent again later
   telegram_outbox_hours: 24        # older failed messages are dropped (logged)
   market_gate:                     # bet alerts per strategy x market (src/betting/alert_gate.py)

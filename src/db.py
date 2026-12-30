@@ -180,6 +180,31 @@ class Odds(Base):
     is_closing: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class TotalLine(Base):
+    """Over / under prices of a totals line other than 2,5 (The Odds API gives
+    each bookmaker's main line only). Read only by the information-only
+    anchored forecasts: kept out of `odds`, so paper bets, closing prices and
+    the Pinnacle gap rules never see them."""
+
+    __tablename__ = "total_lines"
+    __table_args__ = (
+        CheckConstraint("line > 0", name="ck_total_lines_line"),
+        CheckConstraint('"over" > 1 AND under > 1', name="ck_total_lines_prices"),
+        UniqueConstraint(
+            "match_id", "source", "bookmaker", "line", "captured_at", name="uq_total_lines_snapshot"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    match_id: Mapped[int] = mapped_column(ForeignKey("matches.id"))
+    source: Mapped[str] = mapped_column(String(50))
+    bookmaker: Mapped[str] = mapped_column(String(50))
+    line: Mapped[float] = mapped_column(Float)
+    over: Mapped[float] = mapped_column(Float)
+    under: Mapped[float] = mapped_column(Float)
+    captured_at: Mapped[datetime] = mapped_column(UtcDateTime())
+
+
 class MatchStats(Base):
     """Per-match statistics. Missing values stay NULL (e.g. no xG source yet)."""
 
@@ -425,7 +450,8 @@ class ScoreForecast(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     match_id: Mapped[int] = mapped_column(ForeignKey("matches.id"), index=True)
     kind: Mapped[str] = mapped_column(String(10))
-    model_version: Mapped[str] = mapped_column(String(50))
+    # Composed for the first half: "<goals_ht version>/<goal version>".
+    model_version: Mapped[str] = mapped_column(String(100))
     computed_at: Mapped[datetime] = mapped_column(UtcDateTime())
     lambda_home: Mapped[float] = mapped_column(Float)  # expected count before rho
     lambda_away: Mapped[float] = mapped_column(Float)

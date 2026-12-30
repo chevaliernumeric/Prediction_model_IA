@@ -8,8 +8,9 @@ Checks (an issue is reported, the price is not stored):
     price <= 1, missing price, 1X2 incomplete or margin outside
     [alerts.min_margin_1x2, alerts.max_margin_1x2], unknown team names.
 Events already under way are ignored (the API then serves in-play odds).
-Totals lines other than totals_point (2.5) are ignored; a missing 2.5 line
-stays missing.
+Only the totals_point (2.5) line goes to `odds`; a missing 2.5 line stays
+missing. The other lines are stored apart (total_lines), for the anchored
+forecasts only: a failure there never blocks the odds.
 
 Closing price: mark_closing() flags, for each match, bookmaker, market and
 selection, the last price captured before kick-off as is_closing, when it was
@@ -30,7 +31,7 @@ from sqlalchemy import Engine, select
 
 from src.collect.fixtures import FixtureReport, match_events, parse_time
 from src.collect.odds_api import ESSENTIAL, OddsApiClient, budget_allows
-from src.db import Match, Odds, session_scope
+from src.db import Match, Odds, TotalLine, session_scope
 
 log = logging.getLogger(__name__)
 SOURCE = "odds_api"
@@ -125,6 +126,68 @@ def parse_odds(
     return rows, issues, no_totals
 
 
+def parse_total_lines(
+    events: list[dict[str, Any]],
+    event_to_match: dict[str, int],
+    now: datetime,
+    totals_point: float = 2.5,
+    received_at: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Rows for `total_lines`: complete over / under pairs of the lines other
+    than totals_point. An incomplete or invalid pair is left out."""
+    rows = []
+    for event in events:
+        match_id = event_to_match.get(event["id"])
+        if match_id is None or parse_time(event["commence_time"]) <= now:
+            continue
+        for book in event.get("bookmakers", []):
+            for market in book.get("markets", []):
+                if market["key"] != "totals":
+                    continue
+                captured = parse_time(market.get("last_update") or book["last_update"])
+                if received_at is not None and captured > received_at:
+                    captured = received_at
+                lines: dict[float, dict[str, float]] = {}
+                for o in market.get("outcomes", []):
+                    point, price = o.get("point"), o.get("price")
+                    if (
+                        isinstance(point, int | float) and point > 0 and point != totals_point
+                        and isinstance(price, int | float) and price > 1
+                        and o.get("name") in ("Over", "Under")
+                    ):  # fmt: skip
+                        lines.setdefault(float(point), {})[o["name"].lower()] = float(price)
+                rows += [
+                    {"match_id": match_id, "source": SOURCE, "bookmaker": book["key"],
+                     "line": line, **pair, "captured_at": captured}
+                    for line, pair in lines.items() if set(pair) == {"over", "under"}
+                ]  # fmt: skip
+    return rows
+
+
+def store_total_lines(engine: Engine, rows: list[dict[str, Any]]) -> int:
+    """Insert the new lines (idempotent). Returns the number inserted."""
+    if not rows:
+        return 0
+    inserted = 0
+    with session_scope(engine) as s:
+        existing = {
+            (t.match_id, t.bookmaker, t.line, t.captured_at)
+            for t in s.scalars(
+                select(TotalLine).where(
+                    TotalLine.source == SOURCE,
+                    TotalLine.match_id.in_(sorted({r["match_id"] for r in rows})),
+                )
+            )
+        }
+        for r in rows:
+            key = (r["match_id"], r["bookmaker"], r["line"], r["captured_at"])
+            if key not in existing:
+                existing.add(key)
+                s.add(TotalLine(**r))
+                inserted += 1
+    return inserted
+
+
 def store_odds(engine: Engine, rows: list[dict[str, Any]]) -> tuple[int, int]:
     """Insert new prices; a price already stored with the same capture time is
     skipped (idempotent). Returns (inserted, already known)."""
@@ -194,6 +257,13 @@ def snapshot(
     report.no_totals_line = no_totals if "totals" in client.markets(markets) else 0
     report.rows = rows
     report.inserted, report.already_known = store_odds(engine, rows)
+    try:  # information only: never blocks the odds of the paper bets
+        store_total_lines(engine, parse_total_lines(
+            events, report.fixtures.event_to_match, now, float(config["totals_point"]),
+            received_at))  # fmt: skip
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Autres lignes de buts non enregistrées")
+        report.issues.append(f"Autres lignes de buts non enregistrées ({type(exc).__name__})")
     return report
 
 

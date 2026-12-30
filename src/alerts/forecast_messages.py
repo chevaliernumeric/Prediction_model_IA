@@ -37,6 +37,9 @@ ODDS_ONLY_NOTE = ("Déduits des seules cotes du premier relevé (marge retirée)
                   "+/-2,5 = Pinnacle (sinon moyenne des autres bookmakers : version "
                   "+ou_marche). Aucun modèle d'équipes, méthode non validée sur cette "
                   "compétition : information seulement, aucun pari fictif.")  # fmt: skip
+LINE_SUFFIX = "+ligne"  # live.forecasts.anchor.line_version, odds_only_line_version
+LINE_NOTE = ("Version +ligne : aucune cote à 2,5 buts, total déduit d'une autre ligne de "
+             "Pinnacle (3 ; 2,75...), non validé par le backtest.")  # fmt: skip
 KIND_ORDER = ("goals", "goals_ht", "corners", "yellows", "reds")
 
 
@@ -155,6 +158,8 @@ def forecast_messages(engine: Engine, settings, forecasts, problems: Sequence[st
         header = f"{head[0]} · {name} ({' · '.join(versions)})\n{head[1]}"
         if note != ANCHORED_NOTE and anchored and any(v.startswith(anchored) for v in versions):
             header += "\n" + ANCHORED_MIXED
+        if any(v.endswith(LINE_SUFFIX) for v in versions):
+            header += "\n" + LINE_NOTE
         if league not in settings.model_leagues and not odds_only:
             header += "\n" + UNTESTED
         blocks = []
@@ -169,3 +174,65 @@ def forecast_messages(engine: Engine, settings, forecasts, problems: Sequence[st
     if problems:
         messages.append("Pronostics impossibles :\n- " + "\n- ".join(problems))
     return messages
+
+
+# --- live reliability (src.models.forecast_review) --------------------------------------------
+
+REVIEW_NOTE = "Information seulement : aucun réglage ni pari n'en dépend."
+
+
+def generic_label(label: str) -> str:
+    return label.replace("{home}", "domicile").replace("{away}", "extérieur")
+
+
+def _signed(x: float, digits: int) -> str:
+    return f"{x:+.{digits}f}".replace(".", ",")
+
+
+def comparison_line(c) -> str:
+    margin = "" if c.half_width != c.half_width else f" ± {_fr(c.half_width, 3)}"
+    return (f"- {c.label} : {_fr(c.first, 3)} contre {_fr(c.second, 3)} "
+            f"(écart {_signed(c.diff, 3)}{margin}, {c.n} match(s))")  # fmt: skip
+
+
+def _kind_lines(k, rules) -> list[str]:
+    head = f"{k.kind.name} : {k.n} match(s)"
+    if k.missing:
+        head += f", {k.missing} sans résultat publié"
+    if not k.enough:
+        return [f"{head} · trop tôt ({k.n} / {rules.min_matches})"]
+    watched = k.watched
+    if watched.empty:
+        return [f"{head} · rien à signaler"]
+    lines = [f"{head} · {len(watched)} issue(s) à surveiller"]
+    lines += [f"- {r.groupe}, {generic_label(r.issue)} : {_fr(100 * r.predit)} % prédit, "
+              f"{_fr(100 * r.observe)} % observé (z {_signed(r.z, 1)})"
+              for r in watched.itertuples()]  # fmt: skip
+    return lines
+
+
+def review_text(review, tz) -> str:
+    """French text of a Review (/fiabilite and Monday message)."""
+    if review.since is None:
+        return "Fiabilité des pronostics : aucun match joué avec un pronostic enregistré."
+    lines = [f"Fiabilité des pronostics en direct, matchs depuis le "
+             f"{review.since.astimezone(tz):%d/%m/%Y}", REVIEW_NOTE, ""]  # fmt: skip
+    for k in review.kinds:
+        lines += _kind_lines(k, review.rules)
+    if review.unmeasured:
+        lines.append(f"Compétitions sans résultats collectés : {review.unmeasured} match(s) "
+                     "non mesuré(s)")  # fmt: skip
+    for title, rows in (
+        ("Buts, pronostic contre clôture du marché", review.closing),
+        ("Buts, ancré sur Pinnacle contre Dixon-Coles (mêmes matchs)", review.anchored),
+        (
+            "Buts, dont total déduit d'une autre ligne de Pinnacle contre Dixon-Coles",
+            review.other_lines,
+        ),
+    ):
+        if rows:
+            early = rows[0].n < review.rules.min_matches
+            lines += ["", f"{title} (log loss, plus bas = meilleur"
+                      + (" ; trop tôt pour conclure)" if early else ")")]  # fmt: skip
+            lines += [comparison_line(c) for c in rows]
+    return "\n".join(lines)

@@ -20,7 +20,14 @@ from src.alerts.notify import Notifier
 from src.betting.filters import CalibrationBin, CalibrationBins, bins_path
 from src.betting.settle import apply_scores, daily_summary, settle_bets
 from src.collect.fixtures import FixtureReport, match_events, sync_fixtures
-from src.collect.live_odds import latest_prices, mark_closing, parse_odds, store_odds
+from src.collect.live_odds import (
+    latest_prices,
+    mark_closing,
+    parse_odds,
+    parse_total_lines,
+    store_odds,
+    store_total_lines,
+)
 from src.collect.odds_api import (
     ESSENTIAL,
     PRE_MATCH,
@@ -310,6 +317,28 @@ def test_sync_fixtures_skips_a_failing_league(tmp_path, engine):
 
 
 # --- live odds -----------------------------------------------------------------------------
+
+
+def test_other_total_lines_are_stored_apart(engine):
+    ev = with_names(event("e1", "Team 1", "Team 2", KICKOFF, [
+        book("pinnacle", 2.0, 3.5, 4.0, 1.9, 1.95, point=2.75),
+        book("williamhill", 2.0, 3.5, 4.0),  # 2,5 line: stays in odds
+        book("paddypower", 2.0, 3.5, 4.0, 1.0, 1.95, point=3),  # invalid price
+        book("unibet_fr", 2.0, 3.5, 4.0, over=None),
+    ]))  # fmt: skip
+    started = with_names(event("e2", "Team 3", "Team 4", NOW - timedelta(minutes=1),
+                               [book("pinnacle", 2.0, 3.5, 4.0, point=3)]))  # fmt: skip
+    rows = parse_total_lines([ev, started], {"e1": 1, "e2": 2}, NOW)
+    assert rows == [{"match_id": 1, "source": "odds_api", "bookmaker": "pinnacle", "line": 2.75,
+                     "over": 1.9, "under": 1.95, "captured_at": NOW}]  # fmt: skip
+    odds, _, _ = parse_odds([ev], {"e1": 1}, NOW)
+    assert {r["bookmaker"] for r in odds if r["market"] == "OU25"} == {"williamhill"}
+    with session_scope(engine) as s:
+        s.add_all([Team(id=1, name="Team 1"), Team(id=2, name="Team 2")])
+        s.flush()
+        s.add(Match(id=1, league="E0", season="2026-2027", kickoff_utc=KICKOFF, home_team_id=1,
+                    away_team_id=2))  # fmt: skip
+    assert store_total_lines(engine, rows) == 1 and store_total_lines(engine, rows) == 0
 
 
 def test_parse_odds_checks():

@@ -24,7 +24,13 @@ if str(ROOT) not in sys.path:
 import altair as alt  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from src.alerts.forecast_messages import NOTE, ODDS_ONLY_NOTE, UNTESTED  # noqa: E402
+from src.alerts.forecast_messages import (  # noqa: E402
+    LINE_NOTE,
+    LINE_SUFFIX,
+    NOTE,
+    ODDS_ONLY_NOTE,
+    UNTESTED,
+)
 from src.betting.gap import match_labels  # noqa: E402
 from src.config import load_settings  # noqa: E402
 from src.dashboard.forecasts import (  # noqa: E402
@@ -90,6 +96,8 @@ else:
     warning = ODDS_ONLY_NOTE if league in settings.forecast_only_leagues else UNTESTED
     st.caption(f"{choice.model_version}, calculé le {computed:%d/%m à %H:%M}"
                + ("" if league in settings.model_leagues else f" · {warning}"))  # fmt: skip
+    if choice.model_version.endswith(LINE_SUFFIX):
+        st.caption(LINE_NOTE)
     cols = st.columns(5)
     cols[0].metric(f"Victoire {home}", f"{100 * p['home']:.0f} %")
     cols[1].metric("Match nul", f"{100 * p['draw']:.0f} %")
