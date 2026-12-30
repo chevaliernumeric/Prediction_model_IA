@@ -802,6 +802,13 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   `python -m src.models.forecast_review`. Information seulement : aucun réglage
   changé automatiquement, aucun crédit, aucune migration.
 
+## Production sur VPS (plan validé le 30/12/2026)
+- compose.prod.yaml complété (bot, tableau de bord, volume backups/) ; versions figées
+  dans constraints.txt. Guide : README, « Serveur (VPS) ». Un seul planificateur et un
+  seul bot actifs à la fois, PC ou VPS.
+- Réentraînement du lundi 3 h jamais passé sur le PC (manqué les 14, 21 et 28/12, veille) :
+  tranches de calibration du 05/12. Sur le VPS (1 processeur, 2 Go) : ~2 min, ~515 Mo.
+
 ## Tâches en attente
 - xG historiques (décision du 07/12/2026) : pas d'achat Sportmonks pour le
   moment ; on laisse les xG de football-data s'accumuler depuis 2026/27 ; on

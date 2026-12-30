@@ -183,6 +183,31 @@ une modification, seulement après un changement de dépendances (pyproject.toml
 Les tests PostgreSQL utilisent la base séparée `prediction_test`, jamais la
 base principale. Hors Docker (`pytest` sous Windows), ils sont ignorés.
 
+## Serveur (VPS)
+
+Code dans `/opt/prediction`, commande `pred` = `docker compose` avec `compose.yaml` et
+`compose.prod.yaml`. Base jamais exposée ; tableau de bord en local seulement.
+
+**Un seul planificateur et un seul bot à la fois** : ne jamais les démarrer sur le PC tant
+qu'ils tournent sur le VPS (crédits The Odds API en double, conflit Telegram).
+
+```bash
+pred --profile services up -d scheduler bot dashboard   # démarrer
+pred --profile services stop scheduler bot dashboard    # arrêter
+pred logs --tail 50 scheduler                           # journaux
+pred --profile tools run --rm --no-deps app alembic current
+```
+
+Tableau de bord depuis le PC : `ssh -L 8502:127.0.0.1:8501 root@<adresse>`, puis
+http://localhost:8502.
+
+Mise à jour : sauvegarde, `git pull --ff-only`, `pred --profile services build scheduler`,
+`alembic upgrade head` si une migration est nouvelle, puis la commande de démarrage. Les
+bibliothèques sont figées dans `constraints.txt`.
+
+`data`, `logs`, `reports` et `backups` doivent appartenir à l'utilisateur 1000. Les
+sauvegardes de 5 h 30 restent sur le VPS : en garder une copie ailleurs.
+
 ## Arrêter
 
 ```powershell
