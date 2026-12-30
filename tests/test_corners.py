@@ -52,7 +52,8 @@ def as_of_after(df: pd.DataFrame) -> datetime:
 
 
 @pytest.mark.parametrize("kwargs", [{"xi": -1}, {"prior_sd": 0}, {"dispersion": "zip"},
-                                    {"max_corners": 3}])  # fmt: skip
+                                    {"max_corners": 3}, {"total_weight": 1.5},
+                                    {"total_weight": -0.1}])  # fmt: skip
 def test_params_validation(kwargs):
     with pytest.raises(ValueError):
         CornersParams(**kwargs)
@@ -65,7 +66,14 @@ def test_params_from_settings():
         {"result_delay_hours": 3},
     )  # fmt: skip
     assert (p.xi, p.dispersion, p.result_delay_hours) == (0.004, "split", 3.0)
-    assert p.team_effects is False
+    assert p.team_effects is False and p.total_weight is None
+    p = CornersParams.from_settings(
+        {"corners": {"xi": 0.002, "prior_sd": 0.2, "newcomer_prior_sd": 0.3,
+                     "dispersion": "split", "max_corners": 25, "team_effects": True,
+                     "total_weight": 0.25}},
+        {"result_delay_hours": 3},
+    )  # fmt: skip
+    assert p.total_weight == 0.25
 
 
 # --- distributions -----------------------------------------------------------------------------
@@ -155,6 +163,56 @@ def test_fit_uses_only_results_known_at_as_of():
     b = CornersModel(changed, "E0").fit(as_of)
     assert a.n_matches == b.n_matches == 300
     assert a.mu == pytest.approx(b.mu) and a.attack == pytest.approx(b.attack)
+
+
+def test_total_weight_one_changes_nothing():
+    df = synthetic(strong=0)
+    ref = CornersModel(df, "E0", CornersParams(dispersion="split"))
+    one = CornersModel(df, "E0", CornersParams(dispersion="split", total_weight=1.0))
+    a, b = ref.fit(as_of_after(df)), one.fit(as_of_after(df))
+    assert (a.phi, a.phi_total, a.split_icc) == pytest.approx((b.phi, b.phi_total, b.split_icc))
+    assert one.predict_matrix(1, 2) == pytest.approx(ref.predict_matrix(1, 2))
+
+
+def test_total_weight_pulls_the_total_and_keeps_the_share():
+    df = synthetic(strong=0)
+    as_of = as_of_after(df)
+    ref = CornersModel(df, "E0", CornersParams(dispersion="split", xi=0.002))
+    ref.fit(as_of)
+    zero = CornersModel(df, "E0", CornersParams(dispersion="split", xi=0.002, total_weight=0.0))
+    state = zero.fit(as_of)
+    age = (as_of - df["kickoff_utc"]).dt.total_seconds() / 86_400
+    w = np.exp(-0.002 * age)
+    level = float((w * (df["corners_home"] + df["corners_away"])).sum() / w.sum())
+    assert state.total_level == pytest.approx(level)
+    base = CornersModel(df, "E0", CornersParams(dispersion="split", xi=0.002, team_effects=False))
+    base.fit(as_of)
+    assert sum(base.lambdas(1, 2)) == pytest.approx(level, rel=1e-3)  # = baseline total
+    half = CornersModel(df, "E0", CornersParams(dispersion="split", xi=0.002, total_weight=0.5))
+    half.fit(as_of)
+    for home, away in ((1, 2), (2, 1), (3, 4)):
+        rh, ra = ref.lambdas(home, away)
+        zh, za = zero.lambdas(home, away)
+        hh, ha = half.lambdas(home, away)
+        assert zh + za == pytest.approx(level)  # every match: the league level
+        assert hh + ha == pytest.approx(np.sqrt(level * (rh + ra)))
+        assert zh / (zh + za) == pytest.approx(rh / (rh + ra))  # share unchanged
+        assert hh / (hh + ha) == pytest.approx(rh / (rh + ra))
+        m = zero.predict_matrix(home, away)
+        assert total_distribution(m) @ np.arange(len(total_distribution(m))) == pytest.approx(
+            level, rel=1e-3)  # fmt: skip
+
+
+def test_total_level_uses_only_results_known_at_as_of():
+    df = synthetic()
+    as_of = df["kickoff_utc"].iloc[300].to_pydatetime() + timedelta(hours=2)
+    params = CornersParams(dispersion="split", total_weight=0.25)
+    a = CornersModel(df, "E0", params).fit(as_of)
+    changed = df.copy()
+    changed.loc[changed.index >= 300, ["corners_home", "corners_away"]] = 30.0
+    b = CornersModel(changed, "E0", params).fit(as_of)
+    assert a.total_level == pytest.approx(b.total_level)
+    assert a.phi_total == pytest.approx(b.phi_total)
 
 
 def test_missing_corners_are_ignored_not_guessed():
