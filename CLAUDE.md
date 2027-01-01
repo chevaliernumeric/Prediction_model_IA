@@ -42,7 +42,8 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
 - Championnats suivis en direct : Premier League (E0), Ligue 1 (F1),
   Bundesliga (D1), Serie A (I1), Liga (SP1). D1/I1/SP1 ajoutés le 04/12/2026.
 - Divisions inférieures en base pour la recherche seulement (live: false, aucun
-  crédit The Odds API) : E1, E2, E3, D2, I2, SP2, F2 (ajoutées le 04/12/2026).
+  crédit The Odds API) : E2, E3, D2, SP2, F2 (ajoutées le 04/12/2026, avec I2 et E1,
+  suivies en direct depuis, voir ci-dessous).
   settings.live_leagues = championnats live ; les tâches direct (calendrier,
   cotes, règlement, réentraînement) n'utilisent qu'eux. Collecte football-data
   et backtests : tous les championnats.
@@ -64,6 +65,17 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
   settings.research_leagues / snapshot_leagues / minimums_leagues. Alias
   odds_api des 20 équipes ajoutés à la main depuis /events (07/12/2026). Au
   backtest, I2 reste dans les « divisions inférieures ».
+- Championship (E1) en live_mode research depuis le 01/01/2027 (option A validée par
+  l'utilisateur), mêmes règles que la Serie B : pronostics de 7 h (buts, mi-temps,
+  corners, cartons), paris fictifs gap_research 1X2 comptés dans recherche-1x2 avec I2,
+  ~30 crédits/mois (total attendu ~450 / 500). Pas d'ancrage sur Pinnacle, pas de paris
+  du modèle (mode full déconseillé : test de compétence -0,50 point). 24 alias odds_api
+  ajoutés à la main depuis /events. Modèle sur E1 (2021/22-2024/25, 2 208 matchs) : log
+  loss 1X2 1,0437 contre 1,0334 pour le marché avant-match et 1,0725 pour les
+  fréquences fixes. Calibration (validation 2023/24-2024/25, 1 104 matchs,
+  information) : buts 37/38 issues avec |z| <= 2, mi-temps 16/16, corners 22/23, jaunes
+  18/19 (extérieur +0,5 sous-estimé, z +3,1), rouges 3/3 ; total de corners et de
+  jaunes pas meilleur que la moyenne du championnat en 2024/25.
 - Backtest Pinnacle P1 seul (07/12/2026, mêmes règles et critères,
   `python -m src.backtest.pinnacle_gap --leagues P1`, rapport_P1.txt) : 78 paris,
   CLV +1,45 % [+0,00 ; +2,88], 4/6 saisons, ROI -27,5 % : NON retenu (trop peu

@@ -53,11 +53,13 @@ leagues:
   # Lower divisions (added 04/12/2026): history and backtests only until the
   # skill test (CLV of model picks vs random picks) says otherwise. live: false
   # = no fixtures, odds or settlement from The Odds API (no credits).
+  # Championship live in research mode since 01/01/2027, same rules as Serie B
+  # (see I2): Dixon-Coles forecasts at 7 h, gap_research paper bets (1X2).
   E1:
     name: Championship
     country: England
     odds_api_sport_key: soccer_efl_champ
-    live: false
+    live_mode: research
   E2:
     name: League One
     country: England

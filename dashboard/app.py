@@ -70,7 +70,7 @@ model = settings.live["model"]
 version = model_version(settings)
 gap_cfg = settings.live.get("gap") or {}
 STRATEGIES = {GAP: "Cotes en retard sur Pinnacle (1xBet / Linebet)", "model": "Modèle Dixon-Coles",
-              RESEARCH: "Recherche : cotes en retard (Serie B)"}  # fmt: skip
+              RESEARCH: "Recherche : cotes en retard (Serie B, Championship)"}  # fmt: skip
 
 st.title("Prédiction de matchs : paris fictifs")
 strategy = st.radio("Stratégie", list(STRATEGIES), format_func=STRATEGIES.get, horizontal=True)

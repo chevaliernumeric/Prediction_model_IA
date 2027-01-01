@@ -66,17 +66,18 @@ def test_project_settings_file_is_valid():
     assert {"N1", "B1", "SC0", "T1", "G1"} <= set(settings.history_leagues)
     assert not {"SC0", "G1"} & set(settings.live_leagues)
     assert settings.live_leagues == [
-        "B1", "D1", "E0", "F1", "I1", "I2", "N1", "P1", "SA", "SP1", "T1", "UECL",
+        "B1", "D1", "E0", "E1", "F1", "I1", "I2", "N1", "P1", "SA", "SP1", "T1", "UECL",
     ]  # fmt: skip
     top5 = ["D1", "E0", "F1", "I1", "SP1"]
     light = ["B1", "N1", "T1"]
     # P1: pinnacle_gap backtest not passed (07/12/2026); SA: no history at all.
     assert settings.model_leagues == top5
     assert settings.gap_leagues == sorted(top5 + light)
-    # Serie B: research mode (gap_research), no minimum prices (07/12/2026).
-    assert settings.research_leagues == ["I2"]
-    assert settings.light_leagues == sorted(light + ["I2"])
-    assert settings.snapshot_leagues == sorted(top5 + light + ["I2"])
+    # Serie B (07/12/2026) and Championship (01/01/2027): research mode
+    # (gap_research), no minimum prices.
+    assert settings.research_leagues == ["E1", "I2"]
+    assert settings.light_leagues == sorted(light + ["E1", "I2"])
+    assert settings.snapshot_leagues == sorted(top5 + light + ["E1", "I2"])
     assert settings.minimums_leagues == sorted(top5 + light + ["P1", "SA"])
     # Conference League: forecasts from the odds only, no bet (17/12/2026).
     assert settings.forecast_only_leagues == ["UECL"]

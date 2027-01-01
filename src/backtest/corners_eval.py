@@ -220,7 +220,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                      "log_loss_constante", "verdict"]].to_string(index=False))  # fmt: skip
 
     info = {}
-    for league in ("I2", "P1"):
+    for league in ("I2", "P1", "E1"):
         lmeta, lmats = walk_forward(matches, [league], seasons, final)
         if lmeta.empty:
             continue
