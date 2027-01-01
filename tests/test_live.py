@@ -628,8 +628,8 @@ def test_match_jobs_settle_only_with_scores_from_odds_api(monkeypatch):
 
 
 def test_match_job_plan_skips_minimums_only_leagues(engine, tmp_path):
-    """P1 and SA (live_mode minimums): no paper bets, so no pre-match, closing
-    or settlement task, and no credits spent on them."""
+    """P1 (live_mode minimums): no task at all, no credits. SA (live_mode
+    forecasts): only the first snapshot of the day."""
     assert SETTINGS.leagues["P1"].live_mode == "minimums"
     add_teams(engine)
     with session_scope(engine) as s:
@@ -638,8 +638,9 @@ def test_match_job_plan_skips_minimums_only_leagues(engine, tmp_path):
                         home_team_id=2 * mid - 1, away_team_id=2 * mid,
                         status="SCHEDULED"))  # fmt: skip
     plan = sched.match_job_plan(_ctx(engine, tmp_path), NOW)
-    assert {j.id.split(":")[1] for j in plan} == {"E0"}
-    assert {j.kind for j in plan} == {"first", "pre_match", "late", "closing"}
+    assert {j.id.split(":")[1] for j in plan} == {"E0", "SA"}
+    assert {j.kind for j in plan if ":E0:" in j.id} == {"first", "pre_match", "late", "closing"}
+    assert {j.kind for j in plan if ":SA:" in j.id} == {"first"}
 
 
 def test_forecast_only_league_one_snapshot_a_day_and_no_bet(engine, tmp_path):

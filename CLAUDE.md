@@ -47,13 +47,21 @@ Phase actuelle : observation (paris fictifs). Aucun pari réel automatisé.
   settings.live_leagues = championnats live ; les tâches direct (calendrier,
   cotes, règlement, réentraînement) n'utilisent qu'eux. Collecte football-data
   et backtests : tous les championnats.
-- Portugal (P1) et Arabie saoudite (SA) ajoutés le 07/12/2026, en
-  live_mode minimums : cotes minimum de 7 h seulement (mention « non validée par
+- Portugal (P1) et Arabie saoudite (SA, en forecasts depuis, voir ci-dessous) ajoutés
+  le 07/12/2026, en live_mode minimums : cotes minimum de 7 h seulement (mention « non validée par
   le backtest »), aucun pari fictif, aucune tâche H-1 h / clôture / règlement.
   leagues.<code>.live_mode : full (modèle + Pinnacle + minimums), gap (Pinnacle
   + minimums), minimums. settings.model_leagues / gap_leagues / history_leagues.
   SA absent de football-data (football_data: false) : pas d'historique, noms
   canoniques = The Odds API.
+- Arabie saoudite (SA) passée de minimums à forecasts le 01/01/2027 (plan validé par
+  l'utilisateur), même mode que la Ligue Conférence : pronostics de buts déduits des
+  cotes, un relevé par jour de match (2 crédits, ~22/mois, total attendu ~470 / 500),
+  aucun pari fictif, plus de cotes minimum. Ni historique ni résultats : méthode non
+  validée, fiabilité non mesurée. Relevé test du 01/01 : Pinnacle présent sur 4
+  matchs sur 4, ligne de buts 2,75 à 3,75 (jamais 2,5 : version +ligne attendue le plus
+  souvent ; lignes au-delà de 3 peu contrôlées). Ne pas ajouter d'autre championnat
+  avec le forfait gratuit sans revoir le budget.
 - Ligue Conférence (UECL) ajoutée le 17/12/2026 (option A validée par
   l'utilisateur), live_mode forecasts (settings.forecast_only_leagues) :
   pronostics de buts déduits des seules cotes, aucun pari fictif, aucune alerte
