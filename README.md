@@ -75,8 +75,10 @@ docker compose run --rm app python -m src.backtest.skill reports/backtests/dixon
 Par championnat : les paris que le modèle choisirait battent-ils la clôture
 mieux que des paris au hasard de même avance de cote ? Un championnat n'est
 suivi en direct (`live: true` dans config/settings.yaml) que s'il passe ce
-test. Les divisions inférieures (E1, E2, E3, D2, I2, SP2, F2) sont en base pour
-la recherche, en `live: false` : aucun crédit The Odds API.
+test. Les divisions inférieures (E2, E3, D2, SP2, F2) sont en base pour la
+recherche, en `live: false` : aucun crédit The Odds API. La Serie B (I2) et la
+Championship (E1) sont suivies en mode `research` : pronostics et paris fictifs de
+recherche, sans paris du modèle.
 
 ## Backtest glissant
 

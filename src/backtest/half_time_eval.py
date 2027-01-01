@@ -75,7 +75,7 @@ CALIBRATION_FILE = "calibration_mi_temps.csv"
 DC_RUNS = {"selection": "E01_dixon_coles_selection", "validation": "E02_dixon_coles_validation"}
 ANCHORED_RUN = PROJECT_ROOT / "reports" / "scores" / "market_anchor" / "1x2_ou25_validation"
 GRID = [(method, xi) for method in ("share", "count") for xi in (0.001, 0.002, 0.004)]
-INFO_LEAGUES = ("I2", "P1")
+INFO_LEAGUES = ("I2", "P1", "E1")
 KEYS = ["match_id", "league", "season", "kickoff_utc"]
 MAX_WORKERS = 3  # 4 cores on the user's PC: leave one free
 

@@ -20,6 +20,9 @@
 # Serie B (I2) odds_api aliases: added by hand on 2026-12-07 from /events
 # (20 teams, one-to-one with the 20 teams of the 2026/27 football-data file;
 # different spellings: Cesena FC, Hellas Verona, Südtirol, US Catanzaro 1929).
+#
+# Championship (E1) odds_api aliases: added by hand on 2027-01-01 from /events
+# (24 teams, one-to-one with the 24 teams of the 2026/27 football-data file).
 
 teams:
   # --- Premier League (E0)
@@ -52,6 +55,7 @@ teams:
     country: England
     aliases:
       football_data: [Burnley]
+      odds_api: [Burnley]
   - name: Chelsea
     country: England
     aliases:
@@ -124,6 +128,7 @@ teams:
     country: England
     aliases:
       football_data: [Norwich]
+      odds_api: [Norwich City]
   - name: "Nott'm Forest"
     country: England
     aliases:
@@ -133,10 +138,12 @@ teams:
     country: England
     aliases:
       football_data: [Sheffield United]
+      odds_api: [Sheffield United]
   - name: Southampton
     country: England
     aliases:
       football_data: [Southampton]
+      odds_api: [Southampton]
   - name: Sunderland
     country: England
     aliases:
@@ -151,18 +158,22 @@ teams:
     country: England
     aliases:
       football_data: [Watford]
+      odds_api: [Watford]
   - name: West Brom
     country: England
     aliases:
       football_data: [West Brom]
+      odds_api: [West Bromwich Albion]
   - name: West Ham
     country: England
     aliases:
       football_data: [West Ham]
+      odds_api: [West Ham United]
   - name: Wolves
     country: England
     aliases:
       football_data: [Wolves]
+      odds_api: [Wolverhampton Wanderers]
   # --- Ligue 1 (F1)
   - name: Ajaccio
     country: France
@@ -729,7 +740,7 @@ teams:
 
   # Lower divisions: added on 2026-12-04 from the HomeTeam/AwayTeam values of the
   # football-data files 2019/20 to 2026/27 (clubs already listed above are reused).
-  # No odds_api alias yet: these leagues are not followed live.
+  # odds_api aliases only for the teams of the leagues followed live (I2, E1).
   # --- English Football League (E1, E2, E3)
   - name: Barnsley
     country: England
@@ -739,10 +750,12 @@ teams:
     country: England
     aliases:
       football_data: [Birmingham]
+      odds_api: [Birmingham City]
   - name: Blackburn
     country: England
     aliases:
       football_data: [Blackburn]
+      odds_api: [Blackburn Rovers]
   - name: Blackpool
     country: England
     aliases:
@@ -751,22 +764,27 @@ teams:
     country: England
     aliases:
       football_data: [Bolton]
+      odds_api: [Bolton Wanderers]
   - name: Bristol City
     country: England
     aliases:
       football_data: [Bristol City]
+      odds_api: [Bristol City]
   - name: Cardiff
     country: England
     aliases:
       football_data: [Cardiff]
+      odds_api: [Cardiff City]
   - name: Charlton
     country: England
     aliases:
       football_data: [Charlton]
+      odds_api: [Charlton Athletic]
   - name: Derby
     country: England
     aliases:
       football_data: [Derby]
+      odds_api: [Derby County]
   - name: Huddersfield
     country: England
     aliases:
@@ -775,14 +793,17 @@ teams:
     country: England
     aliases:
       football_data: [Lincoln]
+      odds_api: [Lincoln City]
   - name: Middlesbrough
     country: England
     aliases:
       football_data: [Middlesbrough]
+      odds_api: [Middlesbrough]
   - name: Millwall
     country: England
     aliases:
       football_data: [Millwall]
+      odds_api: [Millwall]
   - name: Oxford
     country: England
     aliases:
@@ -799,14 +820,17 @@ teams:
     country: England
     aliases:
       football_data: [Portsmouth]
+      odds_api: [Portsmouth]
   - name: Preston
     country: England
     aliases:
       football_data: [Preston]
+      odds_api: [Preston North End]
   - name: QPR
     country: England
     aliases:
       football_data: [QPR]
+      odds_api: [Queens Park Rangers]
   - name: Reading
     country: England
     aliases:
@@ -823,10 +847,12 @@ teams:
     country: England
     aliases:
       football_data: [Stoke]
+      odds_api: [Stoke City]
   - name: Swansea
     country: England
     aliases:
       football_data: [Swansea]
+      odds_api: [Swansea City]
   - name: Wigan
     country: England
     aliases:
@@ -835,6 +861,7 @@ teams:
     country: England
     aliases:
       football_data: [Wrexham]
+      odds_api: [Wrexham AFC]
   - name: Wycombe
     country: England
     aliases:

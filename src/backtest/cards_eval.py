@@ -60,7 +60,7 @@ XI_LEVELS = (0.005, 0.01, 0.02)
 RED_XI = (0.001, 0.002, 0.004)
 YELLOW_LINES = (2.5, 3.5, 4.5, 5.5, 6.5)
 RED_LINES = (0.5,)  # ll_lines = log loss of "at least one red card"
-INFO_LEAGUES = ("I2", "P1")
+INFO_LEAGUES = ("I2", "P1", "E1")
 
 
 class Runner:
