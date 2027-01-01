@@ -1,4 +1,4 @@
-"""French Telegram texts of the fictitious high-odds combos (src/models/combos.py)."""
+"""French Telegram texts of the fictitious combos (src/models/combos.py)."""
 
 from __future__ import annotations
 
@@ -7,9 +7,20 @@ from datetime import datetime
 
 from sqlalchemy import Engine
 
-from src.models.combos import DRAWS, FAVOURITES, KINDS, ComboView, load, stats
+from src.models.combos import (
+    CONFIDENCE,
+    DRAWS,
+    FAVOURITES,
+    HIGH_ODDS,
+    KINDS,
+    ComboView,
+    load,
+    stats,
+)
+from src.models.goal_markets import BY_KEY
 
-TITLES = {DRAWS: "4 matchs nuls", FAVOURITES: "Favoris"}
+TITLES = {DRAWS: "4 matchs nuls", FAVOURITES: "Favoris", CONFIDENCE: "Ticket Confiance"}
+GROUPS = ((HIGH_ODDS, "Combinés fictifs"), ((CONFIDENCE,), "Ticket Confiance (fictif)"))
 MARKS = {"won": " ✅", "lost": " ❌", "void": " (annulé)", "pending": ""}
 STATES = {"won": "GAGNÉ", "lost": "perdu", "void": "annulé (match reporté)", "pending": "en cours"}
 NOTE = ("Étude en argent fictif. Cotes estimées, pas celles d'un bookmaker : à vérifier. "
@@ -21,15 +32,24 @@ def _fr(x: float, digits: int) -> str:
 
 
 def _pick(leg) -> str:
+    key = leg.leg.selection
+    if key == "btts":
+        return "les deux équipes marquent"
+    if key == "btts_no":
+        return "au moins une équipe ne marque pas"
+    if key in BY_KEY:
+        text = BY_KEY[key].label.format(home=leg.home, away=leg.away)
+        return text if text.startswith(leg.home) else text[0].lower() + text[1:]
     return {"H": leg.home, "D": "match nul", "A": leg.away}[leg.leg.selection]
 
 
 def combo_block(view: ComboView, tz, with_state: bool = False) -> str:
-    title = f"{TITLES[view.kind]} · cote estimée {view.odds:.0f}"
+    small = view.kind == CONFIDENCE
+    title = f"{TITLES[view.kind]} · cote estimée {_fr(view.odds, 1 if small else 0)}"
     if with_state:
         title += f" · {STATES[view.state]}"
-    lines = [title, f"Chance de passer : {_fr(100 * view.probability, 2)} % "
-                    f"(1 sur {1 / view.probability:.0f})"]  # fmt: skip
+    lines = [title, f"Chance de passer : {_fr(100 * view.probability, 0 if small else 2)} % "
+                    f"(1 sur {_fr(1 / view.probability, 1 if small else 0)})"]  # fmt: skip
     for leg in view.legs:
         at = leg.kickoff.astimezone(tz)
         hour = f"{at.hour} h" + (f" {at.minute:02d}" if at.minute else "")
@@ -38,9 +58,18 @@ def combo_block(view: ComboView, tz, with_state: bool = False) -> str:
     return "\n".join(lines)
 
 
-def combo_message(views: Sequence[ComboView], settings, with_state: bool = False) -> str:
-    blocks = [combo_block(v, settings.timezone, with_state) for v in views]
-    return f"Combinés fictifs du {views[0].day:%d/%m/%Y}\n{NOTE}\n\n" + "\n\n".join(blocks)
+def combo_messages(views: Sequence[ComboView], settings, with_state: bool = False) -> list[str]:
+    """One message for the high-odds combos, a separate one for the Confiance
+    ticket; each shows the latest day found in `views` for its group."""
+    messages = []
+    for kinds, title in GROUPS:
+        mine = [v for v in views if v.kind in kinds]
+        if not mine:
+            continue
+        day = max(v.day for v in mine)
+        blocks = [combo_block(v, settings.timezone, with_state) for v in mine if v.day == day]
+        messages.append(f"{title} du {day:%d/%m/%Y}\n{NOTE}\n\n" + "\n\n".join(blocks))
+    return messages
 
 
 def stats_text(views: Sequence[ComboView]) -> str:
@@ -53,9 +82,10 @@ def stats_text(views: Sequence[ComboView]) -> str:
             lines.append(f"{TITLES[kind]} : aucun combiné terminé, {pending} en cours")
             continue
         sign = "+" if s.balance > 0 else ""
+        balance = _fr(s.balance, 1 if kind == CONFIDENCE else 0)
         lines.append(
             f"{TITLES[kind]} : {s.won} gagné(s) sur {s.combos} (attendu {_fr(s.expected_won, 2)}), "
-            f"{s.near_misses} à un match près, solde {sign}{_fr(s.balance, 0)} mise(s), "
+            f"{s.near_misses} à un match près, solde {sign}{balance} mise(s), "
             f"{pending} en cours"
         )
         lines.append(f"  Matchs réussis : {s.legs_won} sur {s.legs} "
@@ -65,9 +95,8 @@ def stats_text(views: Sequence[ComboView]) -> str:
 
 
 def combos_text(engine: Engine, settings, now: datetime) -> list[str]:
-    """/combines: combos of the latest day, then the results of the study."""
+    """/combines: latest high-odds combos, latest Confiance ticket, then the results."""
     views = load(engine, settings)
     if not views:
         return ["Aucun combiné fictif enregistré (calcul à 7 h, s'il y a assez de matchs)."]
-    last = [v for v in views if v.day == views[-1].day]
-    return [combo_message(last, settings, with_state=True), stats_text(views)]
+    return [*combo_messages(views, settings, with_state=True), stats_text(views)]

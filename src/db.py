@@ -462,13 +462,13 @@ class ScoreForecast(Base):
 
 
 class Combo(Base):
-    """Fictitious high-odds combo (src.models.combos): study only, estimated
+    """Fictitious combo (src.models.combos): study only, estimated
     odds, never read by the paper bets, their bankroll or the market gate."""
 
     __tablename__ = "combos"
     __table_args__ = (
         UniqueConstraint("day", "kind", name="uq_combos_day_kind"),
-        CheckConstraint("kind IN ('draws', 'favourites')", name="ck_combos_kind"),
+        CheckConstraint("kind IN ('draws', 'favourites', 'confidence')", name="ck_combos_kind"),
         CheckConstraint("probability > 0 AND probability < 1", name="ck_combos_probability"),
         CheckConstraint("odds > 1", name="ck_combos_odds"),
     )
@@ -479,7 +479,7 @@ class Combo(Base):
     computed_at: Mapped[datetime] = mapped_column(UtcDateTime())
     probability: Mapped[float] = mapped_column(Float)
     odds: Mapped[float] = mapped_column(Float)  # estimated, no bookmaker price
-    # JSON list: match_id, selection (H, D, A), probability, model_version.
+    # JSON list: match_id, selection (H, D, A or goal market), probability, model_version.
     legs: Mapped[str] = mapped_column(Text)
 
 
