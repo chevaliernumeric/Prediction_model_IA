@@ -78,9 +78,10 @@ def test_project_settings_file_is_valid():
     assert settings.research_leagues == ["E1", "I2"]
     assert settings.light_leagues == sorted(light + ["E1", "I2"])
     assert settings.snapshot_leagues == sorted(top5 + light + ["E1", "I2"])
-    assert settings.minimums_leagues == sorted(top5 + light + ["P1", "SA"])
-    # Conference League: forecasts from the odds only, no bet (17/12/2026).
-    assert settings.forecast_only_leagues == ["UECL"]
+    assert settings.minimums_leagues == sorted(top5 + light + ["P1"])
+    # Conference League (17/12/2026) and Saudi Arabia (01/01/2027): forecasts
+    # from the odds only, no bet.
+    assert settings.forecast_only_leagues == ["SA", "UECL"]
     assert "UECL" not in settings.history_leagues
     assert "SA" not in settings.history_leagues and "P1" in settings.history_leagues
     assert settings.complete_seasons == 7

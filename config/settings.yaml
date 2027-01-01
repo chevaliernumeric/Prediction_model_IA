@@ -32,14 +32,15 @@ leagues:
     country: Portugal
     odds_api_sport_key: soccer_portugal_primeira_liga
     live_mode: minimums
-  # Not on football-data.co.uk: no history, no backtest. Minimum prices only,
-  # flagged as unverified in the message. Canonical team names = The Odds API.
+  # Not on football-data.co.uk: no history, no backtest, no settlement. Goal
+  # forecasts deduced from the odds since 01/01/2027, same mode as UECL (see
+  # below): one snapshot a day, 2 credits. Canonical team names = The Odds API.
   SA:
     name: Saudi Pro League
     country: Saudi Arabia
     odds_api_sport_key: soccer_saudi_arabia_pro_league
     football_data: false
-    live_mode: minimums
+    live_mode: forecasts
   # UEFA Conference League (added 17/12/2026): not on football-data.co.uk, clubs
   # of ~30 countries, no league model possible. live_mode forecasts: goal
   # forecasts deduced from the odds of one snapshot a day (H - 90 min before the
