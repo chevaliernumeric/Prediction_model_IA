@@ -469,6 +469,25 @@ def send_forecasts(ctx: Context, now: datetime) -> int:
     return n
 
 
+def send_combos(ctx: Context, now: datetime) -> int:
+    """Today's fictitious high-odds combos (study only, no credit): stored,
+    then one message. A failure never blocks the morning task."""
+    from src.alerts.combo_messages import combo_message
+    from src.models.combos import create_from_stored, load
+
+    try:
+        ids = create_from_stored(ctx.engine, ctx.settings, now)
+        message = combo_message(load(ctx.engine, ctx.settings, ids), ctx.settings) if ids else None
+    except Exception as exc:  # noqa: BLE001 - information only: report and go on
+        log.exception("Combinés fictifs en échec")
+        ctx.notifier.alert(f"Combinés fictifs en échec : {type(exc).__name__}: {exc}")
+        return 0
+    if message:
+        ctx.notifier.info(message)
+    log.info("%d combiné(s) fictif(s) enregistré(s)", len(ids))
+    return len(ids)
+
+
 def send_anchored_forecasts(ctx: Context, match_ids: list[int], now: datetime) -> int:
     """First snapshot: goal forecasts anchored on the Pinnacle prices just
     taken (information only), stored then one message per league. A failure is
@@ -509,6 +528,7 @@ def job_morning(ctx: Context) -> list[int]:
     if fixtures.problems:
         ctx.notifier.alert("Calendrier :\n- " + "\n- ".join(fixtures.problems))
     send_forecasts(ctx, now)
+    send_combos(ctx, now)
     if not minimums_active(ctx):
         log.info("Relevé de 7 h sans cotes : cotes minimum coupées (marchés en observation)")
         return []

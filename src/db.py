@@ -8,12 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Date,
     DateTime,
     Engine,
     Float,
@@ -458,6 +459,28 @@ class ScoreForecast(Base):
     rho: Mapped[float | None] = mapped_column(Float)
     # JSON list of rows: matrix[i][j] = P(home = i, away = j), i, j = 0..max.
     matrix: Mapped[str] = mapped_column(Text)
+
+
+class Combo(Base):
+    """Fictitious high-odds combo (src.models.combos): study only, estimated
+    odds, never read by the paper bets, their bankroll or the market gate."""
+
+    __tablename__ = "combos"
+    __table_args__ = (
+        UniqueConstraint("day", "kind", name="uq_combos_day_kind"),
+        CheckConstraint("kind IN ('draws', 'favourites')", name="ck_combos_kind"),
+        CheckConstraint("probability > 0 AND probability < 1", name="ck_combos_probability"),
+        CheckConstraint("odds > 1", name="ck_combos_odds"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    day: Mapped[date] = mapped_column(Date)  # local day of every match
+    kind: Mapped[str] = mapped_column(String(20))
+    computed_at: Mapped[datetime] = mapped_column(UtcDateTime())
+    probability: Mapped[float] = mapped_column(Float)
+    odds: Mapped[float] = mapped_column(Float)  # estimated, no bookmaker price
+    # JSON list: match_id, selection (H, D, A), probability, model_version.
+    legs: Mapped[str] = mapped_column(Text)
 
 
 class AppState(Base):

@@ -198,7 +198,7 @@ def test_authorization_and_application_filters(engine):
     app = build_application("123456:TEST-TOKEN", 42, engine, SETTINGS)
     handlers = app.handlers[0]
     assert {next(iter(h.commands)) for h in handlers} == {
-        "bilan", "pronos", "fiabilite", "pause", "reprise", "activer", "desactiver",
+        "bilan", "pronos", "combines", "fiabilite", "pause", "reprise", "activer", "desactiver",
         "aide", "start"}  # fmt: skip
     assert all(h.filters.chat_ids == frozenset({42}) for h in handlers)
 
