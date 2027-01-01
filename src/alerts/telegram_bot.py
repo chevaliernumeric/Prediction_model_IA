@@ -1,6 +1,6 @@
-"""Telegram bot: one message per value bet, and the /bilan, /pronos, /fiabilite, /pause,
-/reprise, /activer and /desactiver commands. Paper bets only: nothing here places a
-real bet.
+"""Telegram bot: one message per value bet, and the /bilan, /pronos, /combines,
+/fiabilite, /pause, /reprise, /activer and /desactiver commands. Paper bets only:
+nothing here places a real bet.
 
     python -m src.alerts.telegram_bot
 
@@ -38,12 +38,14 @@ log = logging.getLogger(__name__)
 BOOKMAKER_NAMES = {"onexbet": "1xBet / Linebet", "pinnacle": "Pinnacle", "betclic_fr": "Betclic",
                    "winamax_fr": "Winamax", "unibet_fr": "Unibet"}  # fmt: skip
 WEEKDAYS = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"]
-COMMANDS = ("bilan", "pronos", "fiabilite", "pause", "reprise", "activer", "desactiver", "aide")
+COMMANDS = ("bilan", "pronos", "combines", "fiabilite", "pause", "reprise", "activer",
+            "desactiver", "aide")  # fmt: skip
 HELP = (
     "Commandes :\n"
     "/bilan : ROI, CLV, bankroll fictive et alertes par marché\n"
     "/pronos : pronostics des prochaines 24 h (nul, buts, scores, mi-temps, corners, "
     "cartons...)\n"
+    "/combines : combinés fictifs à grosse cote du dernier jour et bilan de l'étude\n"
     "/fiabilite : pronostics enregistrés comparés aux résultats réels\n"
     "/pause : suspend l'envoi des paris et des bilans (les alertes de panne restent)\n"
     "/reprise : relance l'envoi\n"
@@ -408,6 +410,10 @@ def handle_command(command: str, engine: Engine, settings, now: datetime | None 
         return bilan_text(engine, settings)
     if command == "pronos":
         return "\n\n".join(forecasts_text(engine, settings, now))
+    if command == "combines":
+        from src.alerts.combo_messages import combos_text
+
+        return "\n\n".join(combos_text(engine, settings, now))
     if command == "fiabilite":
         from src.alerts.forecast_messages import review_text
         from src.models.forecast_review import review

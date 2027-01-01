@@ -822,6 +822,20 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   `python -m src.models.forecast_review`. Information seulement : aucun réglage
   changé automatiquement, aucun crédit, aucune migration.
 
+## Combinés fictifs à grosse cote (demandés et validés par l'utilisateur le 01/01/2027)
+- Étude seulement (src/models/combos.py, live.combos, table combos, migration 0015) :
+  séparés de bets (bankroll, CLV et décisions des marchés ne les voient pas), aucun
+  crédit. Cotes ESTIMÉES : 1 / (p x 1,05) par match. Championnats : top 5 + E1.
+- Deux combinés au plus par jour, cote estimée >= 100, un pari par match, règles fixées
+  avant tout résultat : draws = 4 nuls (l'ensemble le plus probable qui atteint 100) ;
+  favourites = issues les plus probables entre 45 et 60 %, de la plus probable à la
+  moins probable jusqu'à 100 (10 matchs au plus). Pas assez de matchs : rien.
+- Message Telegram à 7 h après les pronostics, commande /combines (dernier jour + bilan :
+  gagnés contre attendus, à un match près, solde fictif, réussite par match). Résultats
+  lus dans matches (football-data, 1 à 4 jours) ; match reporté ou déplacé = annulé.
+  À la main : `python -m src.models.combos --day AAAA-MM-JJ [--send]`.
+- Chance de passer < 1 % par combiné : juger sur la réussite par match, pas sur les gains.
+
 ## Production sur VPS (plan validé le 30/12/2026)
 - compose.prod.yaml complété (bot, tableau de bord, volume backups/) ; versions figées
   dans constraints.txt. Guide : README, « Serveur (VPS) ». Un seul planificateur et un

@@ -66,6 +66,7 @@ EXPECTED_COLUMNS = {
                          "ci_low", "ci_high", "state"},
     "gap_followups": {"id", "bet_id", "delay_minutes", "planned_at", "captured_at", "price",
                       "fair_p", "value", "status", "detail"},
+    "combos": {"id", "day", "kind", "computed_at", "probability", "odds", "legs"},
     "total_lines": {"id", "match_id", "source", "bookmaker", "line", "over", "under",
                     "captured_at"},
     "score_forecasts": {"id", "match_id", "kind", "model_version", "computed_at", "lambda_home",

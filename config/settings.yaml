@@ -363,6 +363,13 @@ live:
   missing_result_alert_hours: 120  # football-data publishes results 1-4 days later
   calibration_from: 2021-08-01     # walk-forward start for the live calibrator
   model_dir: data/models
+  combos:                          # fictitious high-odds combos, study only (src/models/combos.py)
+    enabled: true                  # rules fixed on 01/01/2027, before any result
+    target_odds: 100               # estimated odds of a combo, at least
+    leg_margin: 0.05               # bookmaker margin assumed per leg (no price, no credit)
+    favourite_range: [0.45, 0.60]  # probability of the favourites used
+    max_legs: 10
+    leagues: [E0, F1, D1, I1, SP1, E1]  # goal model checked on these leagues only
   forecasts:                       # every goal market, information only (src/models/forecasts.py)
     window_hours: 24               # 7 h message: matches of the next 24 h (live leagues with history)
     top_scores: 3                  # most likely exact scores shown per match
