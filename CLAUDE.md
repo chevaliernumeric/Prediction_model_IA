@@ -835,6 +835,16 @@ src/backtest/  src/alerts/  jobs/  dashboard/  reports/  tests/
   lus dans matches (football-data, 1 à 4 jours) ; match reporté ou déplacé = annulé.
   À la main : `python -m src.models.combos --day AAAA-MM-JJ [--send]`.
 - Chance de passer < 1 % par combiné : juger sur la réussite par match, pas sur les gains.
+- Ticket « Confiance » (demandé et validé par l'utilisateur le 01/01/2027, live.combos.confidence,
+  kind confidence, migration 0016) : un par jour au plus, cote estimée de 3 à 4 ; par match,
+  l'issue de buts la plus probable entre 55 et 65 % (1X2, double chance, +1,5, -3,5,
+  +/-2,5, les deux marquent), de la plus probable à la moins probable jusqu'à 3 ; au-delà
+  de 4 : rien. Message à part, même tâche, même /combines, bilan séparé.
+  Simulation (Dixon-Coles E01 + E02, top 5, 2021/22-2024/25, un ticket par jour, cotes
+  estimées) : 134 gagnés sur 482 (27,8 %, prévu 25,5 %), solde -6 % des mises : aucun
+  gain prouvé. Plafond de 4 ajouté après une première simulation sans plafond (147 / 543).
+  Cote 4 : 16 % de tickets gagnés ; cote 10 : 6,5 % ; issues à 60-80 % : 6 matchs pour
+  atteindre 3, 21 %.
 
 ## Production sur VPS (plan validé le 30/12/2026)
 - compose.prod.yaml complété (bot, tableau de bord, volume backups/) ; versions figées

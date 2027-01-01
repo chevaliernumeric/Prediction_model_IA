@@ -45,7 +45,7 @@ HELP = (
     "/bilan : ROI, CLV, bankroll fictive et alertes par marché\n"
     "/pronos : pronostics des prochaines 24 h (nul, buts, scores, mi-temps, corners, "
     "cartons...)\n"
-    "/combines : combinés fictifs à grosse cote du dernier jour et bilan de l'étude\n"
+    "/combines : gros combinés et ticket Confiance fictifs, avec leur bilan\n"
     "/fiabilite : pronostics enregistrés comparés aux résultats réels\n"
     "/pause : suspend l'envoi des paris et des bilans (les alertes de panne restent)\n"
     "/reprise : relance l'envoi\n"

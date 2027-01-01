@@ -1,10 +1,13 @@
-"""Fictitious high-odds combos (validated by the user on 01/01/2027): study only.
+"""Fictitious combos (validated by the user on 01/01/2027): study only.
 
 One combo of each kind per local day, built on the stored goal forecasts:
     draws       4 draws: the most probable set whose estimated odds >= target;
     favourites  most probable outcome of each match, probability inside
                 favourite_range, added from the most probable down until the
-                estimated odds reach the target (max_legs at most).
+                estimated odds reach the target (max_legs at most);
+    confidence  small "Confiance" ticket: most probable goal market of each
+                match inside its own range, same way down to its own target;
+                nothing when the odds end above max_odds.
 One leg per match, so legs are treated as independent. Odds are ESTIMATED,
 1 / (p x (1 + leg_margin)) per leg: no bookmaker price, no credit. Kept out of
 `bets`: bankroll, CLV and market decisions never see them. Rules fixed before
@@ -20,7 +23,7 @@ import argparse
 import json
 import math
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import combinations
@@ -29,11 +32,21 @@ import numpy as np
 from sqlalchemy import Engine, select
 
 from src.db import Combo, Match, Team, session_scope
+from src.models.goal_markets import BY_KEY, probabilities
 
-DRAWS, FAVOURITES = "draws", "favourites"
-KINDS = (DRAWS, FAVOURITES)
+DRAWS, FAVOURITES, CONFIDENCE = "draws", "favourites", "confidence"
+HIGH_ODDS = (DRAWS, FAVOURITES)
+KINDS = (*HIGH_ODDS, CONFIDENCE)
 DRAW_LEGS = 4
 MAX_DRAWS = 20  # most probable draws searched (4 845 sets)
+
+
+@dataclass(frozen=True)
+class ConfidenceRules:
+    target_odds: float
+    max_odds: float
+    probability_range: tuple[float, float]
+    markets: tuple[str, ...]  # keys of src.models.goal_markets
 
 
 @dataclass(frozen=True)
@@ -43,6 +56,7 @@ class ComboRules:
     favourite_range: tuple[float, float]
     max_legs: int
     leagues: tuple[str, ...]
+    confidence: ConfidenceRules | None = None
 
     @classmethod
     def from_settings(cls, settings) -> ComboRules | None:
@@ -50,14 +64,21 @@ class ComboRules:
         if not raw.get("enabled", False):
             return None
         low, high = raw["favourite_range"]
+        conf = raw.get("confidence") or {}
+        confidence = None
+        if conf.get("enabled", False):
+            bottom, top = conf["probability_range"]
+            confidence = ConfidenceRules(
+                float(conf["target_odds"]), float(conf["max_odds"]), (float(bottom), float(top)),
+                tuple(conf["markets"]))  # fmt: skip
         return cls(float(raw["target_odds"]), float(raw["leg_margin"]), (float(low), float(high)),
-                   int(raw["max_legs"]), tuple(raw["leagues"]))  # fmt: skip
+                   int(raw["max_legs"]), tuple(raw["leagues"]), confidence)  # fmt: skip
 
 
 @dataclass(frozen=True)
 class Leg:
     match_id: int
-    selection: str  # H, D, A
+    selection: str  # H, D, A, or a goal market key (confidence)
     probability: float
     model_version: str
 
@@ -76,6 +97,31 @@ def outcomes(match_id: int, matrix: np.ndarray, version: str) -> dict[str, Leg]:
             for s, mask in (("H", i > j), ("D", i == j), ("A", i < j))}  # fmt: skip
 
 
+def until_target(legs: Iterable[Leg], target: float, margin: float, max_legs: int) -> list[Leg]:
+    """Legs from the most probable down until the target odds; [] if never reached."""
+    ranked = sorted(legs, key=lambda x: -x.probability)[:max_legs]
+    for n in range(1, len(ranked) + 1):
+        if estimated_odds(ranked[:n], margin) >= target:
+            return ranked[:n]
+    return []
+
+
+def confidence_legs(forecasts, rules: ComboRules) -> list[Leg]:
+    conf = rules.confidence
+    if conf is None:
+        return []
+    low, high = conf.probability_range
+    best = []
+    for f in forecasts:
+        p = probabilities(f.matrix, [BY_KEY[k] for k in conf.markets])
+        usable = [Leg(f.match_id, k, p[k], f.model_version)
+                  for k in conf.markets if low <= p[k] <= high]  # fmt: skip
+        if usable:
+            best.append(max(usable, key=lambda x: x.probability))
+    legs = until_target(best, conf.target_odds, rules.leg_margin, rules.max_legs)
+    return legs if legs and estimated_odds(legs, rules.leg_margin) <= conf.max_odds else []
+
+
 def build(forecasts, rules: ComboRules) -> dict[str, list[Leg]]:
     """{kind: legs} for the kinds that reach the target with these matches."""
     table = [outcomes(f.match_id, f.matrix, f.model_version) for f in forecasts]
@@ -89,11 +135,13 @@ def build(forecasts, rules: ComboRules) -> dict[str, list[Leg]]:
 
     low, high = rules.favourite_range
     best = [max(t.values(), key=lambda x: x.probability) for t in table]
-    best = sorted((b for b in best if low <= b.probability <= high), key=lambda x: -x.probability)
-    for n in range(1, min(len(best), rules.max_legs) + 1):
-        if estimated_odds(best[:n], rules.leg_margin) >= rules.target_odds:
-            found[FAVOURITES] = best[:n]
-            break
+    favourites = until_target((b for b in best if low <= b.probability <= high),
+                              rules.target_odds, rules.leg_margin, rules.max_legs)  # fmt: skip
+    if favourites:
+        found[FAVOURITES] = favourites
+    confidence = confidence_legs(forecasts, rules)
+    if confidence:
+        found[CONFIDENCE] = confidence
     return found
 
 
@@ -188,6 +236,9 @@ def leg_state(match: Match, selection: str, day: date, tz) -> str:
         return "void"
     if match.status != "FINISHED" or match.home_goals is None or match.away_goals is None:
         return "pending"
+    if selection in BY_KEY:
+        event = BY_KEY[selection].event
+        return "won" if bool(event(match.home_goals, match.away_goals)) else "lost"
     diff = match.home_goals - match.away_goals
     result = "H" if diff > 0 else "D" if diff == 0 else "A"
     return "won" if result == selection else "lost"
@@ -266,12 +317,12 @@ def forecasts_of_day(engine: Engine, settings, day: date, now: datetime):
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    from src.alerts.combo_messages import combo_message
+    from src.alerts.combo_messages import combo_messages
     from src.alerts.notify import Notifier
     from src.config import load_settings
     from src.db import get_engine
 
-    parser = argparse.ArgumentParser(description="Combinés fictifs à grosse cote (étude)")
+    parser = argparse.ArgumentParser(description="Combinés fictifs (étude)")
     parser.add_argument("--day", type=date.fromisoformat, required=True, help="AAAA-MM-JJ")
     parser.add_argument("--send", action="store_true", help="envoyer aussi sur Telegram")
     args = parser.parse_args(argv)
@@ -280,10 +331,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not ids:
         print("Aucun nouveau combiné : pas assez de matchs, ou déjà créé pour ce jour.")
         return 0
-    message = combo_message(load(engine, settings, ids), settings)
-    print(message)
+    messages = combo_messages(load(engine, settings, ids), settings)
+    print("\n\n".join(messages))
     if args.send:
-        Notifier.from_env(float(settings.alerts["telegram_timeout_seconds"])).info(message)
+        notifier = Notifier.from_env(float(settings.alerts["telegram_timeout_seconds"]))
+        for message in messages:
+            notifier.info(message)
     return 0
 
 

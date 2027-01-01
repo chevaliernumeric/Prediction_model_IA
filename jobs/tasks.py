@@ -470,19 +470,20 @@ def send_forecasts(ctx: Context, now: datetime) -> int:
 
 
 def send_combos(ctx: Context, now: datetime) -> int:
-    """Today's fictitious high-odds combos (study only, no credit): stored,
-    then one message. A failure never blocks the morning task."""
-    from src.alerts.combo_messages import combo_message
+    """Today's fictitious combos (study only, no credit): stored, then one
+    message for the high odds and one for the Confiance ticket. A failure never
+    blocks the morning task."""
+    from src.alerts.combo_messages import combo_messages
     from src.models.combos import create_from_stored, load
 
     try:
         ids = create_from_stored(ctx.engine, ctx.settings, now)
-        message = combo_message(load(ctx.engine, ctx.settings, ids), ctx.settings) if ids else None
+        messages = combo_messages(load(ctx.engine, ctx.settings, ids), ctx.settings) if ids else []
     except Exception as exc:  # noqa: BLE001 - information only: report and go on
         log.exception("Combinés fictifs en échec")
         ctx.notifier.alert(f"Combinés fictifs en échec : {type(exc).__name__}: {exc}")
         return 0
-    if message:
+    for message in messages:
         ctx.notifier.info(message)
     log.info("%d combiné(s) fictif(s) enregistré(s)", len(ids))
     return len(ids)
